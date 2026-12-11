@@ -129,7 +129,11 @@ public class AppShell {
         stage.setMinWidth(960);
         stage.setMinHeight(600);
         stage.setTitle(I18N.getLanguageText("mainPageTitle"));
-        stage.getIcons().add(ResourceManager.getResourceImage("rib_new.png"));
+        // the Registry in a Box symbol on a navy tile, in several sizes, so the OS can pick a sharp one
+        // (title bar, taskbar, alt-tab). Generated from the paths in images/rib_logo.svg
+        for(int size : new int[]{16, 24, 32, 48, 64, 128, 256}){
+            stage.getIcons().add(ResourceManager.getResourceImage("app-icon-" + size + ".png"));
+        }
         stage.show();
     }
 
