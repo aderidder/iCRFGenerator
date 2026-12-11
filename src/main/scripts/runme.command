@@ -19,4 +19,11 @@
 SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )"
 cd "$SCRIPTPATH"
 xattr -cr * > /dev/null 2>&1
+# the bundled Java runtime is built for one type of processor (Apple Silicon); give a clear message if it can't run here
+if ! java-runtime/bin/java -version > /dev/null 2>&1; then
+    echo "The iCRF Generator could not be started: this version requires a Mac with Apple Silicon (M1 or newer)."
+    echo "For a Mac with an Intel processor, please use version 2.2 of the iCRF Generator."
+    read -n 1 -s -r -p "Press any key to close this window..."
+    exit 1
+fi
 java-runtime/bin/java --enable-native-access=javafx.graphics --sun-misc-unsafe-memory-access=allow --add-opens=java.base/java.net=ALL-UNNAMED -Dfile.encoding=UTF-8 -cp iCRFGenerator.jar:./lib/* icrfgenerator.CRFGenerator
