@@ -136,39 +136,41 @@ class LanguageTab extends Tab{
         EventHandler<ActionEvent> actionEventEventHandler = e -> searchCheckTree((CheckBoxTreeItem<CodebookItem>) checkTreeView.getRoot(), searchTextField.getText());
         searchTextField.setOnAction(actionEventEventHandler);
 
-        Button searchButton = new Button(I18N.getLanguageText("languageTabSearch"));
+        // one compact row: the search field and icon buttons (with tooltips), so the tree gets as much space as possible
+        Button searchButton = iconButton(I18N.getLanguageText("languageTabSearch"), Material2MZ.SEARCH);
         searchButton.setOnAction(actionEventEventHandler);
 
-        Button expandTreeButton = smallButton(I18N.getLanguageText("languageTabExpand"), Material2MZ.UNFOLD_MORE);
+        Button expandTreeButton = iconButton(I18N.getLanguageText("languageTabExpand"), Material2MZ.UNFOLD_MORE);
         expandTreeButton.setOnAction(e->expandCheckTree(checkTreeView.getRoot()));
 
-        Button collapseTreeButton = smallButton(I18N.getLanguageText("languageTabCollapse"), Material2MZ.UNFOLD_LESS);
+        Button collapseTreeButton = iconButton(I18N.getLanguageText("languageTabCollapse"), Material2MZ.UNFOLD_LESS);
         collapseTreeButton.setOnAction(e->collapseCheckTree(checkTreeView.getRoot()));
 
-        Button itemDetailsButton = smallButton(I18N.getLanguageText("languageTabItemDetails"), Material2AL.INFO);
+        Button itemDetailsButton = iconButton(I18N.getLanguageText("languageTabItemDetails"), Material2AL.INFO);
         itemDetailsButton.setOnAction(e->PropertiesDialog.showWindow());
 
-        HBox searchBox = new HBox(6, searchTextField, searchButton);
-        searchBox.setAlignment(Pos.CENTER_LEFT);
-        HBox treeButtonBox = new HBox(2, expandTreeButton, collapseTreeButton, new Spacer(), itemDetailsButton);
-        treeButtonBox.setAlignment(Pos.CENTER_LEFT);
+        HBox toolbar = new HBox(2, searchTextField, searchButton, expandTreeButton, collapseTreeButton, itemDetailsButton);
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        HBox.setMargin(searchTextField, new javafx.geometry.Insets(0, 4, 0, 0));
 
         // the tree takes all remaining space
         VBox.setVgrow(checkTreeView, Priority.ALWAYS);
-        VBox vBox = new VBox(6, searchBox, treeButtonBox, checkTreeView);
+        VBox vBox = new VBox(6, toolbar, checkTreeView);
         vBox.getStyleClass().add("tree-side");
         return vBox;
     }
 
     /**
-     * create a small flat button with an icon
-     * @param text text of the button
-     * @param ikon icon of the button
+     * create a small flat icon button with a tooltip
+     * @param tooltip the tooltip, which explains what the button does
+     * @param ikon    icon of the button
      * @return the button
      */
-    private Button smallButton(String text, Ikon ikon){
-        Button button = new Button(text, new FontIcon(ikon));
-        button.getStyleClass().addAll(Styles.FLAT, Styles.SMALL);
+    private Button iconButton(String tooltip, Ikon ikon){
+        Button button = new Button(null, new FontIcon(ikon));
+        button.getStyleClass().addAll(Styles.BUTTON_ICON, Styles.FLAT);
+        button.setTooltip(new Tooltip(tooltip));
+        button.setMinWidth(Region.USE_PREF_SIZE);
         return button;
     }
 
@@ -253,7 +255,8 @@ class LanguageTab extends Tab{
     private CheckTreeView<CodebookItem> createItemTree(EDCSpecificPane edcSpecificPane){
         // get a graphical tree representation
         CheckTreeView<CodebookItem> checkTreeView = new SearchableTreeView(CodebookManager.getInstance().getCodebookTree(key));
-        checkTreeView.getStyleClass().add("item-tree");
+        // dense: smaller rows, so more of the tree is visible
+        checkTreeView.getStyleClass().addAll("item-tree", Styles.DENSE);
 
         // add listeners
         addTreeItemListener((CheckBoxTreeItem<CodebookItem>)checkTreeView.getRoot(), checkTreeView, edcSpecificPane);

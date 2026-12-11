@@ -282,12 +282,19 @@ public class AppShell {
     }
 
     private Node createMain(){
+        // title and subtitle on one line, e.g. "Items - Select items for your REDCap CRF", to save vertical space
         pageTitle = new Label();
-        pageTitle.getStyleClass().add(Styles.TITLE_2);
+        pageTitle.getStyleClass().addAll(Styles.TITLE_3, "page-title");
+        pageTitle.setMinWidth(Region.USE_PREF_SIZE);
+        Label separator = new Label("—");
+        separator.getStyleClass().addAll(Styles.TEXT_MUTED, "page-title-separator");
+        separator.setMinWidth(Region.USE_PREF_SIZE);
         pageSubtitle = new Label();
-        pageSubtitle.getStyleClass().add(Styles.TEXT_MUTED);
-        pageSubtitle.setWrapText(true);
-        VBox pageHeader = new VBox(2, pageTitle, pageSubtitle);
+        pageSubtitle.getStyleClass().addAll(Styles.TEXT_MUTED, "page-subtitle");
+        pageSubtitle.setMinWidth(0);
+        separator.visibleProperty().bind(pageSubtitle.textProperty().isNotEmpty());
+        HBox pageHeader = new HBox(10, pageTitle, separator, pageSubtitle);
+        pageHeader.setAlignment(Pos.BASELINE_LEFT);
         pageHeader.getStyleClass().add("page-header");
 
         contentHolder = new StackPane();

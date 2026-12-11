@@ -32,7 +32,8 @@ public class CustomListView extends ListView<ListData> {
      */
     private void setup(){
         RunSettings runSettings = RunSettings.getInstance();
-        getStyleClass().add("code-list");
+        // dense: smaller rows, so more codes are visible
+        getStyleClass().addAll("code-list", "dense");
 
         // set the selectionmodel to allow for the selection of multiple items
         selectionModel = getSelectionModel();

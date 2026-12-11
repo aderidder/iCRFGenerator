@@ -219,22 +219,35 @@ abstract class EDCSpecificPaneDefault implements EDCSpecificPane {
         itemLabel.getStyleClass().add("edc-item-title");
         itemLabel.setWrapText(true);
 
-        Label descriptionLabel = wrappedLabel(I18N.getLanguageText("edcDescription")+" "+codebookItem.getItemDescription());
-        Label codeSystemLabel = wrappedLabel(I18N.getLanguageText("edcOntology")+" "+codebookItem.getCodeSystemForItem() +" - "+codebookItem.getCodeForItem());
-        Label codeDescriptionLabel = wrappedLabel(I18N.getLanguageText("edcCodeDescription")+" "+codebookItem.getItemCodeDescription());
+        VBox vBox = new VBox(4, itemLabel);
+
+        // only show the information lines that have content, to save space
+        if(!isBlank(codebookItem.getItemDescription())) {
+            vBox.getChildren().add(wrappedLabel(I18N.getLanguageText("edcDescription")+" "+codebookItem.getItemDescription()));
+        }
+        if(!isBlank(codebookItem.getCodeSystemForItem()) || !isBlank(codebookItem.getCodeForItem())) {
+            vBox.getChildren().add(wrappedLabel(I18N.getLanguageText("edcOntology")+" "+codebookItem.getCodeSystemForItem() +" - "+codebookItem.getCodeForItem()));
+        }
+        if(!isBlank(codebookItem.getItemCodeDescription())) {
+            vBox.getChildren().add(wrappedLabel(I18N.getLanguageText("edcCodeDescription")+" "+codebookItem.getItemCodeDescription()));
+        }
 
         // the EDC-specific fields are added to a grid. The EDCs add their rows starting with ++rowNum, so start at -1
         GridPane gridPane = GUIUtils.createGridPane();
-        gridPane.setVgap(8);
+        gridPane.setVgap(6);
         gridPane.setHgap(12);
         setupTopPaneEDC(gridPane, -1);
 
-        VBox vBox = new VBox(6, itemLabel, descriptionLabel, codeSystemLabel, codeDescriptionLabel, new Separator(), gridPane, new Separator());
-        vBox.setPadding(new Insets(10,10,4,10));
-        VBox.setMargin(gridPane, new Insets(4, 0, 4, 0));
+        vBox.getChildren().addAll(new Separator(), gridPane, new Separator());
+        vBox.setPadding(new Insets(8,10,2,10));
+        VBox.setMargin(gridPane, new Insets(2, 0, 2, 0));
 
         // add the information and fields to the borderpane
         borderPane.setTop(vBox);
+    }
+
+    private static boolean isBlank(String value){
+        return value == null || value.isBlank();
     }
 
     /**
