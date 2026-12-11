@@ -1,0 +1,409 @@
+/*
+ * iCRF Generator - application styles, layered on top of the AtlantaFX Primer theme (light/dark).
+ * Only AtlantaFX colour variables (-color-...) are used, so everything follows the selected theme.
+ */
+
+/* ---------------------------------------------------------------- shell */
+
+.app-root {
+    -fx-background-color: -color-bg-subtle;
+}
+
+.app-header {
+    -fx-padding: 10 16 10 16;
+    -fx-background-color: -color-bg-default;
+    -fx-border-color: transparent transparent -color-border-default transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.app-title {
+    -fx-text-fill: -color-fg-default;
+}
+
+.edc-badge {
+    -fx-padding: 4 10 4 10;
+    -fx-background-color: -color-accent-subtle;
+    -fx-background-radius: 999;
+    -fx-text-fill: -color-accent-fg;
+    -fx-font-weight: bold;
+    -fx-graphic-text-gap: 6;
+}
+
+.edc-badge .ikonli-font-icon {
+    -fx-icon-color: -color-accent-fg;
+}
+
+/* ---------------------------------------------------------------- step sidebar */
+
+.step-sidebar {
+    -fx-padding: 16 10 16 10;
+    -fx-pref-width: 230;
+    -fx-min-width: 230;
+    -fx-background-color: -color-bg-default;
+    -fx-border-color: transparent -color-border-default transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+.step-sidebar:compact {
+    -fx-pref-width: 76;
+    -fx-min-width: 76;
+}
+
+.sidebar-caption {
+    -fx-padding: 0 8 6 8;
+}
+
+.step-item {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 9 10 9 10;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+
+.step-item:hover {
+    -fx-background-color: -color-bg-subtle;
+}
+
+.step-item:current {
+    -fx-background-color: -color-accent-subtle;
+}
+
+/* not yet reachable steps: muted, without the default disabled opacity on the whole button */
+.step-item:disabled {
+    -fx-opacity: 1;
+}
+
+.step-item:disabled .step-title,
+.step-item:disabled .step-icon {
+    -fx-opacity: 0.55;
+}
+
+.step-item:current:disabled .step-title,
+.step-item:current:disabled .step-icon {
+    -fx-opacity: 1;
+}
+
+.step-badge {
+    -fx-min-width: 24;
+    -fx-min-height: 24;
+    -fx-max-width: 24;
+    -fx-max-height: 24;
+    -fx-background-radius: 12;
+    -fx-background-color: -color-bg-default;
+    -fx-border-radius: 12;
+    -fx-border-color: -color-border-default;
+}
+
+.step-number {
+    -fx-font-size: 0.85em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-fg-muted;
+}
+
+.step-check {
+    -fx-icon-size: 15;
+    -fx-icon-color: -color-fg-emphasis;
+    visibility: hidden;
+}
+
+.step-icon {
+    -fx-icon-size: 18;
+    -fx-icon-color: -color-fg-muted;
+}
+
+.step-title {
+    -fx-text-fill: -color-fg-default;
+}
+
+.step-item:current .step-badge {
+    -fx-background-color: -color-accent-emphasis;
+    -fx-border-color: -color-accent-emphasis;
+}
+
+.step-item:current .step-number {
+    -fx-text-fill: -color-fg-emphasis;
+}
+
+.step-item:current .step-icon {
+    -fx-icon-color: -color-accent-fg;
+}
+
+.step-item:current .step-title {
+    -fx-text-fill: -color-accent-fg;
+    -fx-font-weight: bold;
+}
+
+.step-item:done .step-badge {
+    -fx-background-color: -color-success-emphasis;
+    -fx-border-color: -color-success-emphasis;
+}
+
+.step-item:done .step-number {
+    visibility: hidden;
+}
+
+.step-item:done .step-check {
+    visibility: visible;
+}
+
+/* compact sidebar: only the number badges are shown (see AppShell), centred */
+.step-sidebar:compact .step-item {
+    -fx-alignment: center;
+}
+
+/* ---------------------------------------------------------------- main area */
+
+.main-area {
+    -fx-padding: 20 24 12 24;
+    -fx-spacing: 14;
+}
+
+.page-header {
+    -fx-padding: 0 0 2 0;
+}
+
+.page-content {
+    -fx-padding: 0;
+}
+
+.page-toolbar {
+    -fx-padding: 0 0 12 0;
+}
+
+/* allow longer tab titles (codebook and dataset names): AtlantaFX fixes floating tab labels at 150px */
+.tab-pane.floating > .tab-header-area > .headers-region > .tab > .tab-container > .tab-label {
+    -fx-pref-width: -1;
+    -fx-min-width: 150px;
+    -fx-max-width: 340px;
+}
+
+.plain-scroll,
+.plain-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.plain-scroll {
+    -fx-border-width: 0;
+}
+
+/* ---------------------------------------------------------------- log + footer */
+
+.log-panel {
+    -fx-padding: 10 12 10 12;
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 8;
+}
+
+.log-area {
+    -fx-font-family: "Consolas", "Menlo", "Monospaced";
+    -fx-font-size: 0.9em;
+    -fx-pref-height: 150;
+}
+
+.app-footer {
+    -fx-padding: 10 24 10 16;
+    -fx-background-color: -color-bg-default;
+    -fx-border-color: -color-border-default transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.status-label {
+    -fx-text-fill: -color-fg-muted;
+    -fx-graphic-text-gap: 6;
+}
+
+.status-label.success,
+.status-label.success .ikonli-font-icon {
+    -fx-text-fill: -color-success-fg;
+    -fx-icon-color: -color-success-fg;
+}
+
+.status-label.danger,
+.status-label.danger .ikonli-font-icon {
+    -fx-text-fill: -color-danger-fg;
+    -fx-icon-color: -color-danger-fg;
+}
+
+/* ---------------------------------------------------------------- step: EDC */
+
+.edc-card {
+    -fx-padding: 16;
+    -fx-alignment: top-left;
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 10;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+    -fx-min-height: 108;
+}
+
+.edc-card:hover {
+    -fx-border-color: -color-accent-muted;
+}
+
+.edc-card:selected {
+    -fx-background-color: -color-accent-subtle;
+    -fx-border-color: -color-accent-emphasis;
+    -fx-border-width: 2;
+    -fx-padding: 15;
+}
+
+.edc-card .label {
+    -fx-text-fill: -color-fg-default;
+}
+
+.edc-card .text-muted {
+    -fx-text-fill: -color-fg-muted;
+}
+
+/* ---------------------------------------------------------------- lists (codebooks, datasets) */
+
+.list-card {
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 10;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 10;
+    -fx-padding: 4;
+}
+
+.list-card > .viewport {
+    -fx-background-color: transparent;
+}
+
+.codebook-row {
+    -fx-padding: 8 12 8 12;
+    -fx-border-color: transparent transparent -color-border-muted transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.codebook-row:hover {
+    -fx-background-color: -color-bg-subtle;
+    -fx-background-radius: 6;
+}
+
+.source-badge {
+    -fx-padding: 2 8 2 8;
+    -fx-background-radius: 999;
+    -fx-font-size: 0.8em;
+    -fx-font-weight: bold;
+    -fx-background-color: -color-neutral-subtle;
+    -fx-text-fill: -color-fg-muted;
+}
+
+.source-badge.source-artdecor {
+    -fx-background-color: -color-accent-subtle;
+    -fx-text-fill: -color-accent-fg;
+}
+
+.source-badge.source-openehr {
+    -fx-background-color: -color-success-subtle;
+    -fx-text-fill: -color-success-fg;
+}
+
+.dataset-list {
+    -fx-spacing: 8;
+    -fx-padding: 12 4 4 4;
+}
+
+.dataset-row {
+    -fx-padding: 10 14 10 14;
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 8;
+}
+
+.dataset-languages {
+    -fx-padding: 0 0 0 28;
+    -fx-graphic-text-gap: 6;
+}
+
+.dataset-languages .ikonli-font-icon {
+    -fx-icon-color: -color-fg-muted;
+}
+
+/* ---------------------------------------------------------------- step: items */
+
+.items-split {
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 8;
+    -fx-padding: 0;
+}
+
+.tree-side {
+    -fx-padding: 10;
+}
+
+.item-tree .tree-cell:search-match {
+    -fx-background-color: -color-warning-subtle;
+}
+
+.item-tree .tree-cell:search-match:selected {
+    -fx-background-color: -color-warning-muted;
+}
+
+.edc-pane {
+    -fx-padding: 6 10 10 4;
+}
+
+.edc-item-title {
+    -fx-font-size: 1.15em;
+    -fx-font-weight: bold;
+}
+
+/* the code list header and cells use Text nodes, which don't follow the theme's text colour by themselves */
+.code-list-header .text {
+    -fx-fill: -color-fg-muted;
+    -fx-font-weight: bold;
+}
+
+.code-list .list-cell .text {
+    -fx-fill: -color-fg-default;
+}
+
+.code-list .list-cell:selected {
+    -fx-background-color: -color-accent-subtle;
+}
+
+/* ---------------------------------------------------------------- summary, loading */
+
+.summary-text {
+    -fx-line-spacing: 4;
+}
+
+.loading-pane {
+    -fx-padding: 40;
+}
+
+/* ---------------------------------------------------------------- dialogs */
+
+.app-dialog {
+    -fx-padding: 4;
+}
+
+.logo-card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-padding: 14;
+}
+
+.about-text {
+    -fx-pref-height: 260;
+}
+
+/* the advanced codebook search dialog */
+.bordered-gridpane {
+    -fx-padding: 12;
+    -fx-background-color: -color-bg-subtle;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 8;
+}

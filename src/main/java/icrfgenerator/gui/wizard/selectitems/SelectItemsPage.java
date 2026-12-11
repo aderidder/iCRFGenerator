@@ -19,9 +19,10 @@
 
 package icrfgenerator.gui.wizard.selectitems;
 
+import atlantafx.base.theme.Styles;
 import icrfgenerator.codebook.CodebookManager;
 import icrfgenerator.gui.i18n.I18N;
-import icrfgenerator.resourcemanagement.ResourceManager;
+import icrfgenerator.gui.shell.WizardStep;
 import icrfgenerator.settings.runsettings.RunSettings;
 import icrfgenerator.utils.GUIUtils;
 import icrfgenerator.utils.KeyUtils;
@@ -31,12 +32,10 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.concurrent.Task;
 import javafx.scene.control.*;
-import org.controlsfx.dialog.Wizard;
-import org.controlsfx.dialog.WizardPane;
 
 import java.util.*;
 
-public class SelectItemsPage extends WizardPane {
+public class SelectItemsPage extends WizardStep {
     private static final CodebookManager codebookManager = CodebookManager.getInstance();
     private static RunSettings runSettings;
 
@@ -53,12 +52,8 @@ public class SelectItemsPage extends WizardPane {
         runSettings = RunSettings.getInstance();
     }
 
-    public SelectItemsPage(int wizardWidth, int wizardHeight){
-        this.setId("SelectItemsPage");
-        this.getStylesheets().clear();
-        this.setPrefWidth(wizardWidth);
-        this.setPrefHeight(wizardHeight);
-        this.getStylesheets().add(ResourceManager.getResourceStyleSheet("style2.css"));
+    public SelectItemsPage(){
+        bindMayNotProceed(mayNotProceed);
     }
 
     /**
@@ -125,7 +120,9 @@ public class SelectItemsPage extends WizardPane {
         };
         task.setOnSucceeded(event -> setSelectItemsContent());
         task.setOnFailed(event -> setFailedLoadingContent());
-        new Thread(task).start();
+        Thread thread = new Thread(task, "load-codebook-items");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     /**
@@ -133,7 +130,7 @@ public class SelectItemsPage extends WizardPane {
      */
     private void setFailedLoadingContent(){
         this.setContent(GUIUtils.createErrorPane(I18N.getLanguageText("pageSelectItemsErrorPane")));
-        showButtons();
+        setBusy(false);
         checkMayProceed();
     }
 
@@ -144,6 +141,7 @@ public class SelectItemsPage extends WizardPane {
         // retrieve the selected codebooks
         List<String> codebooks = runSettings.getSelectedCodebooks();
         TabPane newTabPane = new TabPane();
+        newTabPane.getStyleClass().add(Styles.TABS_FLOATING);
 
         // for each selected codebook
         for(String codebook:codebooks){
@@ -166,8 +164,8 @@ public class SelectItemsPage extends WizardPane {
             }
         });
 
-        showButtons();
-        this.setHeaderText(I18N.getLanguageText("pageSelectItemsTitle")+" "+runSettings.getEDC().getEDCName()+" CRF...");
+        setBusy(false);
+        this.setHeaderText(I18N.getLanguageText("pageSelectItemsTitle")+" "+runSettings.getEDC().getEDCName()+" CRF");
         checkMayProceed();
     }
 
@@ -194,46 +192,24 @@ public class SelectItemsPage extends WizardPane {
      * build the page
      */
     private void buildPage(){
-        System.out.println("build page 3");
-        hideButtons();
+        setBusy(true);
         setLoadingContent();
         startLoadingTask();
     }
 
     /**
-     * hide all buttons in the wizard
-     */
-    private void hideButtons(){
-        getButtonTypes().forEach(b->lookupButton(b).setVisible(false));
-    }
-
-    /**
-     * show all buttons in the wizard
-     */
-    private void showButtons(){
-        getButtonTypes().forEach(b->lookupButton(b).setVisible(true));
-    }
-
-    /**
      * things to do when we enter the page
-     * @param wizard the wizard
      */
     @Override
-    public void onEnteringPage(Wizard wizard) {
-        // bind the mayNotProceed boolean to the invalidProperty. When the wizard is invalid, it disables the next button
-        wizard.invalidProperty().bind(mayNotProceed);
+    public void onEnter() {
         buildPage();
-        getButtonTypes().forEach(b->((Button)lookupButton(b)).setText(I18N.getLanguageText(b.getButtonData().name())));
     }
 
     /**
      * things to do when we leave the page
-     * @param wizard the wizard
      */
     @Override
-    public void onExitingPage(Wizard wizard) {
-//        runSettings.printSelectedItems();
+    public void onExit() {
         PropertiesDialog.hideWindow();
     }
-
 }

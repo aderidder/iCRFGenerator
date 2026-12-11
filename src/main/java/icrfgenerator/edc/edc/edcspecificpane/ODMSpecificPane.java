@@ -45,7 +45,7 @@ public class ODMSpecificPane extends EDCSpecificPaneDefaultCommonFields {
     void setupTopPaneEDC(GridPane gridPane, int rowNum){
         gridPane.add(new Label(I18N.getLanguageText("odmDataType")), 0, ++rowNum);
         dataTypesComboBox = new ComboBox<>();
-        dataTypesComboBox.setPrefWidth(100);
+        dataTypesComboBox.setPrefWidth(150);
         dataTypesComboBoxSetup();
         gridPane.add(dataTypesComboBox, 1, rowNum);
 

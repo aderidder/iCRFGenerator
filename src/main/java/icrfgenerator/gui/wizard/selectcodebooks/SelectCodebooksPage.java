@@ -19,49 +19,49 @@
 
 package icrfgenerator.gui.wizard.selectcodebooks;
 
+import atlantafx.base.controls.CustomTextField;
+import atlantafx.base.controls.Spacer;
+import atlantafx.base.theme.Styles;
 import icrfgenerator.gui.i18n.I18N;
-import icrfgenerator.resourcemanagement.ResourceManager;
-import icrfgenerator.settings.CodebookInfo;
+import icrfgenerator.gui.shell.WizardStep;
 import icrfgenerator.settings.GlobalSettings;
 import icrfgenerator.settings.runsettings.RunSettings;
-import icrfgenerator.utils.GUIUtils;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
-import javafx.scene.control.Button;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.controlsfx.dialog.Wizard;
-import org.controlsfx.dialog.WizardPane;
+import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.material2.Material2AL;
+import org.kordamp.ikonli.material2.Material2MZ;
 
-import java.awt.*;
+import java.awt.Desktop;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-public class SelectCodebooksPage extends WizardPane {
+public class SelectCodebooksPage extends WizardStep {
     private static final Logger logger = LogManager.getLogger(SelectCodebooksPage.class.getName());
     // boolean property which we use to check whether we can proceed to the next page
     private static final BooleanProperty mayNotProceed = new SimpleBooleanProperty();
     private static RunSettings runSettings;
 
     private List<CheckBox> checkboxList;
+    private final List<HBox> rowList = new ArrayList<>();
+    private final Label selectedCountLabel = new Label();
 
-    public SelectCodebooksPage(int wizardWidth, int wizardHeight){
-        this.setId("SelectCodebooks");
-        this.getStylesheets().clear();
-        this.setPrefWidth(wizardWidth);
-        this.setPrefHeight(wizardHeight);
-        this.setHeaderText(I18N.getLanguageText("pageSelectCodebooksTitle")+" "+runSettings.getEDC().getEDCName()+" CRF...");
-        this.getStylesheets().add(ResourceManager.getResourceStyleSheet("style2.css"));
+    public SelectCodebooksPage(){
+        bindMayNotProceed(mayNotProceed);
+        this.setHeaderText(I18N.getLanguageText("pageSelectCodebooksTitle")+" "+runSettings.getEDC().getEDCName()+" CRF");
         createContent();
     }
 
@@ -77,26 +77,50 @@ public class SelectCodebooksPage extends WizardPane {
      */
     private void createContent(){
         BorderPane borderPane = new BorderPane();
+        borderPane.setTop(createToolbar());
         borderPane.setCenter(createCodebookCheckboxes());
-        borderPane.setBottom(createBottomButtons());
         // set the content
         this.setContent(borderPane);
         checkMayProceed();
     }
 
     /**
-     * creates an hbox with search and clear buttons
-     * @return hbox
+     * creates a toolbar with a filter field, the clear button and the advanced search
+     * @return the toolbar
      */
-    private Node createBottomButtons(){
-        Button clearButton = new Button(I18N.getLanguageText("pageSelectCodebooksClearSelection"));
+    private Node createToolbar(){
+        CustomTextField filterField = new CustomTextField();
+        filterField.setPromptText(I18N.getLanguageText("pageSelectCodebooksFilter"));
+        filterField.setLeft(new FontIcon(Material2MZ.SEARCH));
+        filterField.setPrefWidth(320);
+        filterField.textProperty().addListener((observable, oldValue, newValue) -> filterRows(newValue));
+
+        Button clearButton = new Button(I18N.getLanguageText("pageSelectCodebooksClearSelection"), new FontIcon(Material2AL.CLEAR_ALL));
+        clearButton.getStyleClass().add(Styles.FLAT);
         clearButton.setOnAction(e->clearSelection());
-        Button searchButton = new Button(I18N.getLanguageText("pageSelectCodebooksSearchCodebooks"));
+        Button searchButton = new Button(I18N.getLanguageText("pageSelectCodebooksSearchCodebooks"), new FontIcon(Material2AL.FILTER_LIST));
+        searchButton.getStyleClass().add(Styles.BUTTON_OUTLINED);
         searchButton.setOnAction(e->searchCodebooks());
 
-        HBox hBox = new HBox(clearButton, searchButton);
-        hBox.setSpacing(5);
+        selectedCountLabel.getStyleClass().add(Styles.TEXT_MUTED);
+
+        HBox hBox = new HBox(8, filterField, selectedCountLabel, new Spacer(), clearButton, searchButton);
+        hBox.setAlignment(Pos.CENTER_LEFT);
+        hBox.getStyleClass().add("page-toolbar");
         return hBox;
+    }
+
+    /**
+     * only show the codebooks whose name contains the filter text
+     * @param filter the filter text
+     */
+    private void filterRows(String filter){
+        String lowerCaseFilter = filter == null ? "" : filter.toLowerCase(Locale.ROOT).trim();
+        for(HBox row : rowList){
+            boolean visible = lowerCaseFilter.isEmpty() || row.getId().toLowerCase(Locale.ROOT).contains(lowerCaseFilter);
+            row.setVisible(visible);
+            row.setManaged(visible);
+        }
     }
 
     /**
@@ -140,55 +164,70 @@ public class SelectCodebooksPage extends WizardPane {
      */
     private Node createCodebookCheckboxes(){
         checkboxList = new ArrayList<>();
-        GridPane gridPane = GUIUtils.createGridPane();
+        rowList.clear();
+        VBox list = new VBox();
+        list.getStyleClass().add("codebook-list");
 
-        int nrCols = 1;
         // retrieve all known codebooks and the codebooks that were selected
         List<String> codebookList = GlobalSettings.getCodebookNames();
         List<String> previouslySelectedCodebooksList = runSettings.getSelectedCodebooks();
-        // add a checkbox for each
-        for(int i = 0; i<codebookList.size(); i++){
-            String codebook = codebookList.get(i);
+        // add a row for each: checkbox, source badge and a link to the codebook online
+        for (String codebook : codebookList) {
             CheckBox checkBox = new CheckBox(codebook);
+            checkBox.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(checkBox, Priority.ALWAYS);
             checkboxList.add(checkBox);
 
             // select it if previously selected
-            if(previouslySelectedCodebooksList.contains(codebook)){
+            if (previouslySelectedCodebooksList.contains(codebook)) {
                 checkBox.setSelected(true);
             }
 
             // add an event to it
             addCheckBoxEvent(checkBox);
 
-            // create an HBox with the checkbox and a hyperlink which links to the source website
-            HBox hBox = new HBox(checkBox, createHyperlink(codebook));
-            hBox.setAlignment(Pos.BASELINE_LEFT);
-            hBox.setSpacing(3);
-            // add the checkbox to the gridpane
-            gridPane.add(hBox, i%nrCols, i/nrCols);
+            HBox row = new HBox(10, checkBox, createSourceBadge(codebook), createLinkButton(codebook));
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("codebook-row");
+            row.setId(codebook);
+            rowList.add(row);
+            list.getChildren().add(row);
         }
-        // set the content
-        return new ScrollPane(gridPane);
+        ScrollPane scrollPane = new ScrollPane(list);
+        scrollPane.setFitToWidth(true);
+        scrollPane.getStyleClass().add("list-card");
+        return scrollPane;
     }
 
     /**
-     * create a clickable "source" which leads to the codebook online
+     * create a badge showing the codebook's source (e.g. ART-DECOR, openEHR)
      * @param codebook name of the codebook
-     * @return the link
+     * @return the badge
      */
-    private Hyperlink createHyperlink(String codebook){
+    private Label createSourceBadge(String codebook){
         String source = GlobalSettings.getSource(codebook);
-        Hyperlink hyperlink = new Hyperlink("("+source+")");
-        hyperlink.setStyle("-fx-padding: -4 0 -4 0");
-        if (source.equalsIgnoreCase("openEHR")) hyperlink.setStyle("-fx-text-fill: red;");
-        hyperlink.setOnAction(event -> {
+        Label badge = new Label(source);
+        badge.getStyleClass().addAll("source-badge", "source-" + source.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""));
+        return badge;
+    }
+
+    /**
+     * create a button which opens the codebook online
+     * @param codebook name of the codebook
+     * @return the button
+     */
+    private Button createLinkButton(String codebook){
+        Button button = new Button(null, new FontIcon(Material2MZ.OPEN_IN_NEW));
+        button.getStyleClass().addAll(Styles.BUTTON_ICON, Styles.FLAT, Styles.SMALL);
+        button.setTooltip(new Tooltip(I18N.getLanguageText("pageSelectCodebooksOpenOnline")));
+        button.setOnAction(event -> {
             try {
                 Desktop.getDesktop().browse(new URI(GlobalSettings.getOnlineURLString(codebook)));
-            } catch (IOException | URISyntaxException e) {
+            } catch (IOException | URISyntaxException | UnsupportedOperationException e) {
                 logger.error("There was an issue browsing to the following URI: "+GlobalSettings.getOnlineURLString(codebook));
             }
         });
-        return hyperlink;
+        return button;
     }
 
     /**
@@ -212,26 +251,8 @@ public class SelectCodebooksPage extends WizardPane {
      * this is based on whether there is at least one selected codebook
      */
     private void checkMayProceed(){
-        mayNotProceed.setValue(runSettings.getSelectedCodebooks().size() == 0);
+        int nrSelected = runSettings.getSelectedCodebooks().size();
+        mayNotProceed.setValue(nrSelected == 0);
+        selectedCountLabel.setText(nrSelected + " " + I18N.getLanguageText("pageSelectCodebooksSelected"));
     }
-
-    /**
-     * things to do when we enter the page
-     * @param wizard the wizard
-     */
-    @Override
-    public void onEnteringPage(Wizard wizard) {
-        wizard.invalidProperty().bind(mayNotProceed);
-        getButtonTypes().forEach(b->((Button)lookupButton(b)).setText(I18N.getLanguageText(b.getButtonData().name())));
-    }
-
-    /**
-     * things to do when we leave the page
-     * @param wizard the wizard
-     */
-    @Override
-    public void onExitingPage(Wizard wizard) {
-    }
-
-
 }

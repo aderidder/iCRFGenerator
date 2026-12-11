@@ -19,21 +19,18 @@
 
 package icrfgenerator.gui.wizard.summarypage;
 
+import atlantafx.base.controls.Card;
+import atlantafx.base.theme.Styles;
 import icrfgenerator.gui.i18n.I18N;
+import icrfgenerator.gui.shell.WizardStep;
 import icrfgenerator.settings.runsettings.RunSettings;
-import javafx.scene.control.Button;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.text.Text;
-import org.controlsfx.dialog.Wizard;
-import org.controlsfx.dialog.WizardPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.VBox;
 
-public class SummaryPage extends WizardPane {
+public class SummaryPage extends WizardStep {
 
-    public SummaryPage(int wizardWidth, int wizardHeight){
-        this.setId("SummaryPage");
-        this.getStylesheets().clear();
-        this.setPrefWidth(wizardWidth);
-        this.setPrefHeight(wizardHeight);
+    public SummaryPage(){
         this.setHeaderText(I18N.getLanguageText("page4Title"));
     }
 
@@ -41,18 +38,32 @@ public class SummaryPage extends WizardPane {
      * create the content of this page
      */
     private void buildPage(){
-        BorderPane borderPane = new BorderPane();
-        borderPane.setTop(new Text(RunSettings.getInstance().getSummary()));
-        this.setContent(borderPane);
+        RunSettings runSettings = RunSettings.getInstance();
+
+        Label title = new Label(runSettings.getEDC().getEDCName());
+        title.getStyleClass().add(Styles.TITLE_3);
+
+        Label summary = new Label(runSettings.getSummary());
+        summary.setWrapText(true);
+        summary.getStyleClass().add("summary-text");
+
+        Card card = new Card();
+        card.setHeader(title);
+        card.setBody(summary);
+        card.setMaxWidth(760);
+
+        VBox vBox = new VBox(16, card);
+        ScrollPane scrollPane = new ScrollPane(vBox);
+        scrollPane.setFitToWidth(true);
+        scrollPane.getStyleClass().add("plain-scroll");
+        this.setContent(scrollPane);
     }
 
     /**
      * things to do when we enter the page
-     * @param wizard the wizard
      */
     @Override
-    public void onEnteringPage(Wizard wizard) {
+    public void onEnter() {
         buildPage();
-        getButtonTypes().forEach(b->((Button)lookupButton(b)).setText(I18N.getLanguageText(b.getButtonData().name())));
     }
 }

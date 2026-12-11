@@ -32,8 +32,7 @@ public class CustomListView extends ListView<ListData> {
      */
     private void setup(){
         RunSettings runSettings = RunSettings.getInstance();
-        setPadding(new Insets(5,0,0,5));
-        getStylesheets().add(ResourceManager.getResourceStyleSheet("style3.css"));
+        getStyleClass().add("code-list");
 
         // set the selectionmodel to allow for the selection of multiple items
         selectionModel = getSelectionModel();

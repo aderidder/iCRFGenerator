@@ -19,8 +19,9 @@
 
 package icrfgenerator.gui;
 
+import atlantafx.base.theme.Styles;
 import icrfgenerator.gui.i18n.I18N;
-import icrfgenerator.resourcemanagement.ResourceManager;
+import icrfgenerator.gui.shell.UiTheme;
 import icrfgenerator.utils.GUIUtils;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -32,19 +33,17 @@ import javafx.scene.control.TextArea;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.stage.StageStyle;
 
 /**
  * dialog for the "About"
  */
-class AboutWindow extends Dialog{
+public class AboutWindow extends Dialog<ButtonType>{
 
-    private static final double prefWidth = 675;
-    private static final double prefHeight = 400;
+    private static final double prefWidth = 720;
+    private static final double prefHeight = 560;
 
-    static void showAbout(){
-        Dialog aboutWindow = new AboutWindow();
+    public static void showAbout(){
+        AboutWindow aboutWindow = new AboutWindow();
         aboutWindow.showAndWait();
     }
 
@@ -58,10 +57,8 @@ class AboutWindow extends Dialog{
     private void createDialog(){
         setTitle(I18N.getLanguageText("aboutPageTitle"));
         getDialogPane().setPrefSize(prefWidth, prefHeight);
-        initStyle(StageStyle.UTILITY);
-
-        getDialogPane().getStylesheets().add(ResourceManager.getResourceStyleSheet("style.css"));
-        getDialogPane().getStyleClass().add("fillBackground");
+        setResizable(true);
+        UiTheme.styleDialog(this);
 
         // add an ok button
         getDialogPane().getButtonTypes().addAll(ButtonType.OK);
@@ -88,8 +85,8 @@ class AboutWindow extends Dialog{
      */
     private Node setupTopPane(){
         Label sceneTitle = new Label(I18N.getLanguageText("aboutTitle"));
-        sceneTitle.setId("title2");
-        sceneTitle.setPadding(new Insets(5,0,5,10));
+        sceneTitle.getStyleClass().add(Styles.TITLE_3);
+        sceneTitle.setPadding(new Insets(0,0,10,0));
         return sceneTitle;
     }
 
@@ -100,14 +97,9 @@ class AboutWindow extends Dialog{
     private Node setupCenterPane(){
         TextArea textArea = new TextArea(I18N.getLanguageText("aboutText"));
         textArea.setEditable(false);
-        textArea.setPrefWidth(prefWidth);
-
-        HBox hBox = new HBox();
-        hBox.getStyleClass().add("fillBackground");
-        hBox.getChildren().addAll(textArea);
-        hBox.setAlignment(Pos.CENTER);
-
-        return hBox;
+        textArea.setWrapText(true);
+        textArea.getStyleClass().add("about-text");
+        return textArea;
     }
 
     /**
@@ -157,9 +149,10 @@ class AboutWindow extends Dialog{
         grid.add(healthriImv,2,2,3,1);
 
 
-        // give the grid an id and add styleclass
+        // the logos have white backgrounds, so they are shown on a white card (also in the dark theme)
         grid.setId("icons");
-        grid.getStyleClass().add("fillBackgroundWhite");
+        grid.getStyleClass().add("logo-card");
+        BorderPane.setMargin(grid, new Insets(12, 0, 0, 0));
         return grid;
     }
 

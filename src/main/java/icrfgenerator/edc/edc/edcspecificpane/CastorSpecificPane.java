@@ -49,7 +49,7 @@ public class CastorSpecificPane extends EDCSpecificPaneDefaultCommonFields {
         // add all the other items
         gridPane.add(new Label(I18N.getLanguageText("castorFieldType")), 0, ++rowNum);
         fieldTypesComboBox = new ComboBox<>();
-        fieldTypesComboBox.setPrefWidth(100);
+        fieldTypesComboBox.setPrefWidth(150);
         fieldTypesComboBoxSetup();
         gridPane.add(fieldTypesComboBox, 1, rowNum);
 

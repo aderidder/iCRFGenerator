@@ -25,9 +25,11 @@ import icrfgenerator.codebook.CodebookManager;
 import icrfgenerator.codebook.shared.CodebookStructureNode;
 import icrfgenerator.types.NodeType;
 import icrfgenerator.edc.edc.edcspecificpane.EDCSpecificPane;
+import atlantafx.base.controls.CustomTextField;
+import atlantafx.base.controls.Spacer;
+import atlantafx.base.theme.Styles;
 import icrfgenerator.gui.i18n.I18N;
 import icrfgenerator.settings.runsettings.RunSettings;
-import icrfgenerator.utils.GUIUtils;
 import icrfgenerator.utils.KeyUtils;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
@@ -37,10 +39,14 @@ import javafx.collections.ObservableSet;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
-import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import org.controlsfx.control.CheckTreeView;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.material2.Material2AL;
+import org.kordamp.ikonli.material2.Material2MZ;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -88,22 +94,27 @@ class LanguageTab extends Tab{
      * create the tab's content
      */
     private void setupLanguageTabContent(){
-        // setup the content
-        BorderPane borderPane = new BorderPane();
-
-        // get the EDC-specific pane and use it as the center in our border pane
+        // get the EDC-specific pane, which is shown on the right side
         EDCSpecificPane edcSpecificPane = RunSettings.getInstance().getEDC().generateRightSidePane();
-        borderPane.setCenter(edcSpecificPane.getPane());
+        Pane rightSidePane = edcSpecificPane.getPane();
+        rightSidePane.getStyleClass().add("edc-pane");
+        ScrollPane rightScrollPane = new ScrollPane(rightSidePane);
+        rightScrollPane.setFitToWidth(true);
+        rightScrollPane.setFitToHeight(true);
+        rightScrollPane.getStyleClass().add("plain-scroll");
 
-        // generate the leftside pane (basically the tree and search functionality) and add it as the left of the borderpane
+        // generate the leftside pane (basically the tree and search functionality)
         Pane leftSidePane = generateLeftSidePane(edcSpecificPane);
-        borderPane.setLeft(leftSidePane);
+        leftSidePane.setMinWidth(220);
 
-        // make sure the borderpane takes all space available to it
-        borderPane.setPrefWidth(selectItemsPage.getPrefWidth());
+        // a split pane allows the user to resize both sides
+        SplitPane splitPane = new SplitPane(leftSidePane, rightScrollPane);
+        splitPane.setDividerPositions(0.34);
+        SplitPane.setResizableWithParent(leftSidePane, false);
+        splitPane.getStyleClass().add("items-split");
 
-        // add the borderpane to the language tab
-        setContent(borderPane);
+        // add the split pane to the language tab
+        setContent(splitPane);
     }
 
     /**
@@ -116,7 +127,10 @@ class LanguageTab extends Tab{
         // create the item tree
         CheckTreeView<CodebookItem> checkTreeView = createItemTree(edcSpecificPane);
 
-        TextField searchTextField = new TextField();
+        CustomTextField searchTextField = new CustomTextField();
+        searchTextField.setPromptText(I18N.getLanguageText("languageTabSearchPrompt"));
+        searchTextField.setLeft(new FontIcon(Material2MZ.SEARCH));
+        HBox.setHgrow(searchTextField, Priority.ALWAYS);
 
         // create the eventHandler which searches the tree based on the textfield's text content
         EventHandler<ActionEvent> actionEventEventHandler = e -> searchCheckTree((CheckBoxTreeItem<CodebookItem>) checkTreeView.getRoot(), searchTextField.getText());
@@ -125,36 +139,37 @@ class LanguageTab extends Tab{
         Button searchButton = new Button(I18N.getLanguageText("languageTabSearch"));
         searchButton.setOnAction(actionEventEventHandler);
 
-        Hyperlink collapseTreeLink = new Hyperlink(I18N.getLanguageText("languageTabCollapse"));
-        collapseTreeLink.setOnAction(e->collapseCheckTree(checkTreeView.getRoot()));
+        Button expandTreeButton = smallButton(I18N.getLanguageText("languageTabExpand"), Material2MZ.UNFOLD_MORE);
+        expandTreeButton.setOnAction(e->expandCheckTree(checkTreeView.getRoot()));
 
-        Hyperlink expandTreeLink = new Hyperlink(I18N.getLanguageText("languageTabExpand"));
-        expandTreeLink.setOnAction(e->expandCheckTree(checkTreeView.getRoot()));
+        Button collapseTreeButton = smallButton(I18N.getLanguageText("languageTabCollapse"), Material2MZ.UNFOLD_LESS);
+        collapseTreeButton.setOnAction(e->collapseCheckTree(checkTreeView.getRoot()));
 
-        Hyperlink itemDetailsLink = new Hyperlink("Item details");
-        itemDetailsLink.setOnAction(e->PropertiesDialog.showWindow());
+        Button itemDetailsButton = smallButton(I18N.getLanguageText("languageTabItemDetails"), Material2AL.INFO);
+        itemDetailsButton.setOnAction(e->PropertiesDialog.showWindow());
 
-        // add everything to a gridpane
-        GridPane gridPane = GUIUtils.createGridPane();
-        gridPane.setPrefWidth(250);
-        gridPane.setPadding(new Insets(10,0,0,0));
-        gridPane.setVgap(1);
-        gridPane.setPrefHeight(selectItemsPage.getPrefHeight());
+        HBox searchBox = new HBox(6, searchTextField, searchButton);
+        searchBox.setAlignment(Pos.CENTER_LEFT);
+        HBox treeButtonBox = new HBox(2, expandTreeButton, collapseTreeButton, new Spacer(), itemDetailsButton);
+        treeButtonBox.setAlignment(Pos.CENTER_LEFT);
 
-        // add the first row - the search textfield and the search button
-        gridPane.add(searchTextField, 0, 0);
-        gridPane.add(searchButton, 1, 0);
+        // the tree takes all remaining space
+        VBox.setVgrow(checkTreeView, Priority.ALWAYS);
+        VBox vBox = new VBox(6, searchBox, treeButtonBox, checkTreeView);
+        vBox.getStyleClass().add("tree-side");
+        return vBox;
+    }
 
-        // add the second row - the hyperlinks
-        Label label = new Label("/");
-        HBox treeLinkBox = new HBox(expandTreeLink, label, collapseTreeLink);
-        treeLinkBox.setSpacing(3);
-        gridPane.add(treeLinkBox, 0,1);
-        gridPane.add(itemDetailsLink,1,1);
-
-        // add the third row - the item tree
-        gridPane.add(checkTreeView, 0,2,2,1);
-        return gridPane;
+    /**
+     * create a small flat button with an icon
+     * @param text text of the button
+     * @param ikon icon of the button
+     * @return the button
+     */
+    private Button smallButton(String text, Ikon ikon){
+        Button button = new Button(text, new FontIcon(ikon));
+        button.getStyleClass().addAll(Styles.FLAT, Styles.SMALL);
+        return button;
     }
 
     /**
@@ -238,7 +253,7 @@ class LanguageTab extends Tab{
     private CheckTreeView<CodebookItem> createItemTree(EDCSpecificPane edcSpecificPane){
         // get a graphical tree representation
         CheckTreeView<CodebookItem> checkTreeView = new SearchableTreeView(CodebookManager.getInstance().getCodebookTree(key));
-        checkTreeView.setPrefHeight(selectItemsPage.getPrefHeight());
+        checkTreeView.getStyleClass().add("item-tree");
 
         // add listeners
         addTreeItemListener((CheckBoxTreeItem<CodebookItem>)checkTreeView.getRoot(), checkTreeView, edcSpecificPane);

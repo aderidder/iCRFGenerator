@@ -56,7 +56,7 @@ public class EMXSpecificPane extends EDCSpecificPaneDefault {
         // create the combobox for the data types and add it
         gridPane.add(new Label(I18N.getLanguageText("emxDataType")), 0, ++rowNum);
         dataTypesComboBox  = new ComboBox<>();
-        dataTypesComboBox.setPrefWidth(100);
+        dataTypesComboBox.setPrefWidth(150);
         dataTypesComboBoxSetup();
         gridPane.add(dataTypesComboBox, 1, rowNum);
 

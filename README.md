@@ -116,6 +116,10 @@ Unpack the file and ***right-click*** the runme.command file and select ***open*
 Subsequent runs:
 Double-click the runme.command file.
 
+### Building from source
+Building the program requires JDK 25 and Maven. `mvn clean package` creates a distribution ZIP file for your platform 
+(Windows, Mac with Apple Silicon or Mac with an Intel processor) in `target/final_dist`, including its own Java runtime.
+
 ## Some limitations
 * The iCRF Generator aims at generating items, so additional details (such as sections, repeating groups, etc) will have to be added manually. We may add some of this functionality in the future if there's demand for it and funding can be found.
 * The iCRF Generator currently allows access to multiple codebooks out of the box. You can easily add more (ART-DECOR/OPENEHR) codebooks to the iCRFSettings file, although we cannot guarantee they all work

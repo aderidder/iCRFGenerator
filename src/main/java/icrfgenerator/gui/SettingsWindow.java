@@ -20,18 +20,15 @@
 package icrfgenerator.gui;
 
 import icrfgenerator.gui.i18n.I18N;
-import icrfgenerator.resourcemanagement.ResourceManager;
+import icrfgenerator.gui.shell.UiTheme;
 import icrfgenerator.settings.GlobalSettings;
-import javafx.beans.property.IntegerProperty;
-import javafx.beans.property.SimpleIntegerProperty;
-import javafx.event.EventHandler;
-import javafx.geometry.Pos;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
-import javafx.stage.StageStyle;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -39,9 +36,8 @@ import java.util.stream.Collectors;
 /**
  * dialog for the Settings
  */
-class SettingsWindow extends Dialog{
-    private static final double prefWidth = 475;
-    private static final double prefHeight = 200;
+public class SettingsWindow extends Dialog<ButtonType>{
+    private static final double prefWidth = 520;
 
     private Label setLanguageLabel, readTimeoutLabel;
     private ComboBox <IdLanguage> languageComboBox;
@@ -51,7 +47,7 @@ class SettingsWindow extends Dialog{
         createDialog();
     }
 
-    static void showSettings(){
+    public static void showSettings(){
         SettingsWindow settingsWindow = new SettingsWindow();
         settingsWindow.showAndWait();
     }
@@ -60,11 +56,8 @@ class SettingsWindow extends Dialog{
      * create the dialog
      */
     private void createDialog(){
-        getDialogPane().setPrefSize(prefWidth, prefHeight);
-        initStyle(StageStyle.UTILITY);
-
-        getDialogPane().getStylesheets().add(ResourceManager.getResourceStyleSheet("style.css"));
-        getDialogPane().getStyleClass().add("fillBackground");
+        getDialogPane().setPrefWidth(prefWidth);
+        UiTheme.styleDialog(this);
 
         // add an ok button
         getDialogPane().getButtonTypes().add(ButtonType.OK);
@@ -115,40 +108,37 @@ class SettingsWindow extends Dialog{
      * @return the centerpane
      */
     private Node createPane(){
-        VBox vBox = new VBox();
-
         // language fields
         setLanguageLabel = new Label();
-        setLanguageLabel.setPrefWidth(200);
         setLanguageLabel.setId("settingsSetLanguage");
         setupLanguageComboBox();
+        languageComboBox.setMaxWidth(Double.MAX_VALUE);
 
         // add a listener to register a change to the selected language
         addLanguageChangeListener();
 
         // read timeout fields
-        readTimeoutLabel = new Label("timeout in seconds");
-        readTimeoutLabel.setPrefWidth(200);
+        readTimeoutLabel = new Label();
         readTimeoutLabel.setId("readTimeOut");
 
         readTimeoutTextField = new IntField(GlobalSettings.getCodebookReadTimeout()/1000);
+        readTimeoutTextField.setPrefColumnCount(6);
         readTimeoutTextField.textProperty().addListener((observable, oldValue, newValue) -> {
             if(newValue.equalsIgnoreCase("")) newValue = "0";
             GlobalSettings.setCodebookReadTimeout(Integer.parseInt(newValue));
         });
 
-
-        vBox.getChildren().addAll(getHBox(setLanguageLabel, languageComboBox), getHBox(readTimeoutLabel, readTimeoutTextField));
-        return vBox;
-    }
-
-    private HBox getHBox(Node ... nodes){
-        HBox hBox = new HBox();
-        hBox.setSpacing(5);
-        hBox.getStyleClass().add("fillBackground");
-        hBox.getChildren().addAll(nodes);
-        hBox.setAlignment(Pos.TOP_LEFT);
-        return hBox;
+        GridPane gridPane = new GridPane();
+        gridPane.setHgap(16);
+        gridPane.setVgap(14);
+        gridPane.setPadding(new Insets(8, 4, 8, 4));
+        gridPane.addRow(0, setLanguageLabel, languageComboBox);
+        gridPane.addRow(1, readTimeoutLabel, readTimeoutTextField);
+        ColumnConstraints labelColumn = new ColumnConstraints();
+        ColumnConstraints fieldColumn = new ColumnConstraints();
+        fieldColumn.setHgrow(Priority.ALWAYS);
+        gridPane.getColumnConstraints().addAll(labelColumn, fieldColumn);
+        return gridPane;
     }
 
 

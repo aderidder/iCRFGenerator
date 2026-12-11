@@ -46,13 +46,13 @@ public class REDCapSpecificPane extends EDCSpecificPaneDefaultCommonFields {
         // create the combobox for the field types and add it
         gridPane.add(new Label(I18N.getLanguageText("redCapFieldType")), 0, ++rowNum);
         fieldTypesComboBox = new ComboBox<>();
-        fieldTypesComboBox.setPrefWidth(100);
+        fieldTypesComboBox.setPrefWidth(150);
         fieldTypesComboBoxSetup();
         gridPane.add(fieldTypesComboBox, 1, rowNum);
 
         gridPane.add(new Label(I18N.getLanguageText("redCapTextValidationType")), 0, ++rowNum);
         textValidationComboBox = new ComboBox<>();
-        textValidationComboBox .setPrefWidth(100);
+        textValidationComboBox .setPrefWidth(150);
         gridPane.add(textValidationComboBox, 1, rowNum);
 
         setupTopPaneCommonFields(gridPane, rowNum);

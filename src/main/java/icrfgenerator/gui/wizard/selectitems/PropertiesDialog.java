@@ -23,7 +23,7 @@ package icrfgenerator.gui.wizard.selectitems;
 import icrfgenerator.codebook.CodebookItem;
 //import icrfgenerator.codebook.artdecor.CodebookItemArtDecor;
 import icrfgenerator.gui.i18n.I18N;
-import icrfgenerator.resourcemanagement.ResourceManager;
+import icrfgenerator.gui.shell.UiTheme;
 import icrfgenerator.utils.GUIUtils;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -82,12 +82,13 @@ class PropertiesDialog extends Dialog {
      * Builds the dialog
      */
     private void buildDialog(){
-        initModality(Modality.WINDOW_MODAL);
-        setTitle("Custom properties");
+        // a non-blocking window, so the user can keep selecting items while it shows their properties
+        initModality(Modality.NONE);
+        setTitle(I18N.getLanguageText("propertiesDialogTitle"));
         getDialogPane().setPrefSize(prefWidth, prefHeight);
+        setResizable(true);
         initStyle(StageStyle.UTILITY);
-        getDialogPane().getStylesheets().add(ResourceManager.getResourceStyleSheet("style.css"));
-        getDialogPane().getStyleClass().add("fillBackground");
+        UiTheme.styleDialog(this);
 
         // add an ok button
         getDialogPane().getButtonTypes().addAll(ButtonType.OK);
@@ -122,8 +123,9 @@ class PropertiesDialog extends Dialog {
 
         // create a scrollpane and set the content of the dialog
         ScrollPane scrollPane = new ScrollPane(gridPane);
+        scrollPane.setFitToWidth(true);
         GridPane.setVgrow(gridPane, Priority.ALWAYS);
-        scrollPane.getStyleClass().add("fillBackground");
+        scrollPane.getStyleClass().add("plain-scroll");
         getDialogPane().setContent(scrollPane);
     }
 

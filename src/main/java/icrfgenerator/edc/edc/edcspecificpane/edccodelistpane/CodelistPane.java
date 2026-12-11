@@ -186,6 +186,9 @@ public class CodelistPane extends BorderPane{
         HBox hBox = new HBox(text1, text2, text3, text4);
         hBox.setSpacing(10);
         hBox.setPadding(new Insets(3,0,3,10));
+        hBox.getStyleClass().add("code-list-header");
+        // don't let the fixed column widths force a minimum width on the whole pane; the list scrolls by itself
+        hBox.setMinWidth(0);
         return hBox;
     }
 }

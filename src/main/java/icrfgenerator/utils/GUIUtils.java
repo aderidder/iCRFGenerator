@@ -19,17 +19,25 @@
 
 package icrfgenerator.utils;
 
+import atlantafx.base.controls.Message;
+import atlantafx.base.theme.Styles;
 import icrfgenerator.resourcemanagement.ResourceManager;
 import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
 import org.controlsfx.control.CheckComboBox;
+import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.material2.Material2AL;
 
 import java.util.List;
 
@@ -97,31 +105,35 @@ public class GUIUtils {
      * @param message the message to show
      * @return the pane
      */
-    public static BorderPane createLoadingPane(String message){
-        BorderPane borderPane = new BorderPane();
-        ImageView imageView = new ImageView();
-        imageView.setFitHeight(80);
-        imageView.setFitWidth(80);
-        imageView.setImage(ResourceManager.getResourceImage("loading.gif"));
-        borderPane.setCenter(imageView);
-        borderPane.setTop(new Label(message));
-        return borderPane;
+    public static Node createLoadingPane(String message){
+        ProgressIndicator progressIndicator = new ProgressIndicator();
+        progressIndicator.setPrefSize(56, 56);
+
+        Label label = new Label(message);
+        label.setWrapText(true);
+        label.setMaxWidth(520);
+        label.setTextAlignment(TextAlignment.CENTER);
+        label.getStyleClass().add(Styles.TEXT_MUTED);
+
+        VBox vBox = new VBox(18, progressIndicator, label);
+        vBox.setAlignment(Pos.CENTER);
+        vBox.getStyleClass().add("loading-pane");
+        return vBox;
     }
 
     /**
-     * create a pane with a loading icon and a message
+     * create a pane with an error message
      * @param message the message to show
      * @return the pane
      */
-    public static BorderPane createErrorPane(String message){
-        BorderPane borderPane = new BorderPane();
-//        ImageView imageView = new ImageView();
-//        imageView.setFitHeight(80);
-//        imageView.setFitWidth(80);
-//        imageView.setImage(ResourceManager.getResourceImage("loading.gif"));
-//        borderPane.setCenter(imageView);
-        borderPane.setTop(new Label(message));
-        return borderPane;
+    public static Node createErrorPane(String message){
+        Message errorMessage = new Message(null, message, new FontIcon(Material2AL.ERROR_OUTLINE));
+        errorMessage.getStyleClass().add(Styles.DANGER);
+        errorMessage.setMaxWidth(760);
+
+        VBox vBox = new VBox(errorMessage);
+        vBox.setAlignment(Pos.TOP_LEFT);
+        return vBox;
     }
 
 

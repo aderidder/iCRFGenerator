@@ -19,10 +19,11 @@
 
 package icrfgenerator.gui.wizard.selectdatasets;
 
+import atlantafx.base.controls.Message;
+import atlantafx.base.theme.Styles;
 import icrfgenerator.codebook.CodebookManager;
-import icrfgenerator.gui.MainWindow;
 import icrfgenerator.gui.i18n.I18N;
-import icrfgenerator.resourcemanagement.ResourceManager;
+import icrfgenerator.gui.shell.WizardStep;
 import icrfgenerator.settings.runsettings.RunSettings;
 import icrfgenerator.utils.GUIUtils;
 import javafx.beans.property.BooleanProperty;
@@ -31,11 +32,12 @@ import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.controlsfx.dialog.Wizard;
-import org.controlsfx.dialog.WizardPane;
+import org.kordamp.ikonli.javafx.FontIcon;
+import org.kordamp.ikonli.material2.Material2AL;
+import org.kordamp.ikonli.material2.Material2MZ;
 
 
 import java.util.Collections;
@@ -43,13 +45,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class SelectDatasetsPage extends WizardPane {
-    private static final Logger logger = LogManager.getLogger(MainWindow.class.getName());
+public class SelectDatasetsPage extends WizardStep {
+    private static final Logger logger = LogManager.getLogger(SelectDatasetsPage.class.getName());
     private static final Map<String, Tab> tabMap = new HashMap<>();
     private static RunSettings runSettings;
 
     private final CodebookManager codebookManager = CodebookManager.getInstance();
-    private final Label overlappingLanguagesLabel = new Label("Overlapping languages: ");
+    private final Message overlappingLanguagesMessage = new Message();
 
     // boolean property which we use to check whether we can proceed to the next page
     private static final BooleanProperty mayNotProceed = new SimpleBooleanProperty();
@@ -62,12 +64,8 @@ public class SelectDatasetsPage extends WizardPane {
         runSettings = RunSettings.getInstance();
     }
 
-    public SelectDatasetsPage(int wizardWidth, int wizardHeight){
-        this.setId("SelectDatasets");
-        this.getStylesheets().clear();
-        this.setPrefWidth(wizardWidth);
-        this.setPrefHeight(wizardHeight);
-        this.getStylesheets().add(ResourceManager.getResourceStyleSheet("style2.css"));
+    public SelectDatasetsPage(){
+        bindMayNotProceed(mayNotProceed);
     }
 
     /**
@@ -80,9 +78,10 @@ public class SelectDatasetsPage extends WizardPane {
         tab.setId(codebook);
         tab.setClosable(false);
 
-        GridPane gridPane = createVersionLanguagesGridPane(codebook);
-        gridPane.setPrefWidth(580);
-        tab.setContent(new ScrollPane(gridPane));
+        ScrollPane scrollPane = new ScrollPane(createVersionLanguagesPane(codebook));
+        scrollPane.setFitToWidth(true);
+        scrollPane.getStyleClass().add("plain-scroll");
+        tab.setContent(scrollPane);
         return tab;
     }
 
@@ -100,7 +99,9 @@ public class SelectDatasetsPage extends WizardPane {
         };
         task.setOnSucceeded(event -> setSelectCodebookVersionsContent());
         task.setOnFailed(event -> setFailedLoadingContent());
-        new Thread(task).start();
+        Thread thread = new Thread(task, "load-codebook-metadata");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     /**
@@ -108,7 +109,7 @@ public class SelectDatasetsPage extends WizardPane {
      */
     private void setFailedLoadingContent(){
         this.setContent(GUIUtils.createErrorPane(I18N.getLanguageText("pageSelectDatasetsErrorPane")));
-        showButtons();
+        setBusy(false);
         checkMayProceed();
     }
 
@@ -120,6 +121,7 @@ public class SelectDatasetsPage extends WizardPane {
         // create a new tab pane. This pane will contain one tab per codebook
         // each tab will contain the codebook versions and a box to select languages per codebook version
         TabPane newTabPane = new TabPane();
+        newTabPane.getStyleClass().add(Styles.TABS_FLOATING);
 
         // retrieve existing tab / create a new tab for each selected codebook
         for(String codebook:selectedCodebooks){
@@ -133,14 +135,15 @@ public class SelectDatasetsPage extends WizardPane {
         borderPane.setCenter(newTabPane);
 
         updateOverlappingLanguagesLabel();
-        borderPane.setBottom(overlappingLanguagesLabel);
+        BorderPane.setMargin(overlappingLanguagesMessage, new Insets(12, 0, 0, 0));
+        borderPane.setBottom(overlappingLanguagesMessage);
         // set the content
         this.setContent(borderPane);
 
         // select the first tab
         newTabPane.getSelectionModel().selectFirst();
 
-        showButtons();
+        setBusy(false);
         this.setHeaderText(I18N.getLanguageText("pageSelectDatasetsTitle"));
 
         checkMayProceed();
@@ -158,22 +161,20 @@ public class SelectDatasetsPage extends WizardPane {
      * build the page content
      */
     private void buildPage(){
-        System.out.println("build page 2");
-        hideButtons();
+        setBusy(true);
         setLoadingContent();
         startLoadingTask();
     }
 
     /**
-     * Creates a grid pane for a single codebook, with the versions available
+     * Creates a pane for a single codebook, with the versions available
      * Pre-selects the versions for the codebook that were selected previously
      * @param codebook Name of the codebook
-     * @return gridpane
+     * @return the pane
      */
-    private GridPane createVersionLanguagesGridPane(String codebook){
-        int rownum = 1;
-        GridPane gridPane = GUIUtils.createGridPane();
-        gridPane.setPadding(new Insets(10,0,0,0));
+    private VBox createVersionLanguagesPane(String codebook){
+        VBox list = new VBox();
+        list.getStyleClass().add("dataset-list");
         List<String> datasetIdentifiers = codebookManager.getDatasetIdentifiers(codebook);
 
         List<String> codebookSelectedDatasetIds = runSettings.getCodebookSelectedDatasetIds(codebook);
@@ -188,8 +189,8 @@ public class SelectDatasetsPage extends WizardPane {
 
             // create a checkbox
             CheckBox checkBox = new CheckBox();
-            if(datasetName.length()>60) {
-                checkBox.setText(datasetName.substring(0,59)+"..."+" - "+datasetVersion+dateString);
+            if(datasetName.length()>90) {
+                checkBox.setText(datasetName.substring(0,89)+"..."+" - "+datasetVersion+dateString);
                 GUIUtils.addTooltip(checkBox, datasetName);
             }
             else{
@@ -204,16 +205,18 @@ public class SelectDatasetsPage extends WizardPane {
                 checkBox.setSelected(true);
             }
 
-            // add them to the pane
-            gridPane.add(checkBox, 1, rownum, 3, 1);
-            rownum++;
+            // show the dataset's languages below the checkbox
             List<String> simpleLanguagesList = codebookManager.getDatasetSimpleLanguages(codebook, datasetIdentifier);
             Collections.sort(simpleLanguagesList);
-            gridPane.add(new Label(I18N.getLanguageText("pageSelectDatasetsLanguages")+" "+simpleLanguagesList), 3, rownum);
-            rownum++;
+            Label languagesLabel = new Label(I18N.getLanguageText("pageSelectDatasetsLanguages")+" "+String.join(", ", simpleLanguagesList), new FontIcon(Material2MZ.TRANSLATE));
+            languagesLabel.getStyleClass().addAll(Styles.TEXT_MUTED, Styles.TEXT_SMALL, "dataset-languages");
+
+            VBox row = new VBox(4, checkBox, languagesLabel);
+            row.getStyleClass().add("dataset-row");
+            list.getChildren().add(row);
         }
 
-        return gridPane;
+        return list;
     }
 
     /**
@@ -244,29 +247,21 @@ public class SelectDatasetsPage extends WizardPane {
         List<String> overlappingLanguages = runSettings.getOverlappingSimpleLanguages();
         Collections.sort(overlappingLanguages);
 
+        overlappingLanguagesMessage.getStyleClass().removeAll(Styles.SUCCESS, Styles.WARNING);
         if(!runSettings.anyDatasetsSelected()){
-            overlappingLanguagesLabel.setText(I18N.getLanguageText("pageSelectDatasetsOverlappingLanguagesNone1"));
+            overlappingLanguagesMessage.setDescription(I18N.getLanguageText("pageSelectDatasetsOverlappingLanguagesNone1"));
+            overlappingLanguagesMessage.setGraphic(new FontIcon(Material2AL.INFO));
         }
         else if(overlappingLanguages.size()==0){
-            overlappingLanguagesLabel.setText(I18N.getLanguageText("pageSelectDatasetsOverlappingLanguagesNone2"));
+            overlappingLanguagesMessage.setDescription(I18N.getLanguageText("pageSelectDatasetsOverlappingLanguagesNone2"));
+            overlappingLanguagesMessage.setGraphic(new FontIcon(Material2AL.ERROR_OUTLINE));
+            overlappingLanguagesMessage.getStyleClass().add(Styles.WARNING);
         }
         else {
-            overlappingLanguagesLabel.setText(I18N.getLanguageText("pageSelectDatasetsOverlappingLanguages")+" "+ String.join(", ", overlappingLanguages));
+            overlappingLanguagesMessage.setDescription(I18N.getLanguageText("pageSelectDatasetsOverlappingLanguages")+" "+ String.join(", ", overlappingLanguages));
+            overlappingLanguagesMessage.setGraphic(new FontIcon(Material2AL.CHECK_CIRCLE));
+            overlappingLanguagesMessage.getStyleClass().add(Styles.SUCCESS);
         }
-    }
-
-    /**
-     * hide all buttons in the wizard
-     */
-    private void hideButtons(){
-        getButtonTypes().forEach(b->lookupButton(b).setVisible(false));
-    }
-
-    /**
-     * show all buttons in the wizard
-     */
-    private void showButtons(){
-        getButtonTypes().forEach(b->lookupButton(b).setVisible(true));
     }
 
     /**
@@ -284,22 +279,9 @@ public class SelectDatasetsPage extends WizardPane {
 
     /**
      * things to do when we enter the page
-     * @param wizard the wizard
      */
     @Override
-    public void onEnteringPage(Wizard wizard) {
-        wizard.invalidProperty().bind(mayNotProceed);
+    public void onEnter() {
         buildPage();
-        getButtonTypes().forEach(b->((Button)lookupButton(b)).setText(I18N.getLanguageText(b.getButtonData().name())));
     }
-
-    /**
-     * things to do when we leave the page
-     * @param wizard the wizard
-     */
-    @Override
-    public void onExitingPage(Wizard wizard) {
-        runSettings.printDatasetIdSelectedLanguages();
-    }
-
 }

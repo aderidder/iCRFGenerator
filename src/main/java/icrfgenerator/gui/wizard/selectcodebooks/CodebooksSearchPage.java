@@ -1,7 +1,7 @@
 package icrfgenerator.gui.wizard.selectcodebooks;
 
 import icrfgenerator.gui.i18n.I18N;
-import icrfgenerator.resourcemanagement.ResourceManager;
+import icrfgenerator.gui.shell.UiTheme;
 import icrfgenerator.settings.GlobalSettings;
 import icrfgenerator.settings.runsettings.RunSettings;
 import javafx.collections.FXCollections;
@@ -78,9 +78,8 @@ public class CodebooksSearchPage extends Dialog<ButtonType> {
         initModality(Modality.APPLICATION_MODAL);
         setTitle(I18N.getLanguageText("pageCodebookSearchTitle"));
         getDialogPane().setPrefSize(prefWidth, prefHeight);
-        initStyle(StageStyle.UTILITY);
-        getDialogPane().getStylesheets().add(ResourceManager.getResourceStyleSheet("style.css"));
-        getDialogPane().getStyleClass().add("fillBackground");
+        setResizable(true);
+        UiTheme.styleDialog(this);
         // add the content and add two buttons
         getDialogPane().setContent(buildSearchPane());
         getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);

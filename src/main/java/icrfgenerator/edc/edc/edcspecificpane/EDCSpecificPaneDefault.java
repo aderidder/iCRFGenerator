@@ -33,6 +33,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -68,7 +69,7 @@ abstract class EDCSpecificPaneDefault implements EDCSpecificPane {
     public void showInfoGroup(String key, CodebookItem codebookItem){
         borderPane.setTop(null);
         if(codebookItem.getItemDescription().equalsIgnoreCase("")){
-            borderPane.setCenter(new Label("Select a leaf node to set an item's properties"));
+            borderPane.setCenter(new Label(I18N.getLanguageText("edcSelectLeafNode")));
         }
         else {
             borderPane.setCenter(new Label(codebookItem.getItemDescription()));
@@ -213,44 +214,40 @@ abstract class EDCSpecificPaneDefault implements EDCSpecificPane {
      * the standard part of the top pane, with the item name, description, ontology things
      */
     private void setupTopPane(){
-        int rowNum = 0;
-        int colSpan = 6;
-        int prefWidth = 650;
+        // the item information; the labels wrap to the available width
+        Label itemLabel = new Label(codebookItem.getItemName());
+        itemLabel.getStyleClass().add("edc-item-title");
+        itemLabel.setWrapText(true);
 
-        // create the gridpane with some padding on the left side
+        Label descriptionLabel = wrappedLabel(I18N.getLanguageText("edcDescription")+" "+codebookItem.getItemDescription());
+        Label codeSystemLabel = wrappedLabel(I18N.getLanguageText("edcOntology")+" "+codebookItem.getCodeSystemForItem() +" - "+codebookItem.getCodeForItem());
+        Label codeDescriptionLabel = wrappedLabel(I18N.getLanguageText("edcCodeDescription")+" "+codebookItem.getItemCodeDescription());
+
+        // the EDC-specific fields are added to a grid. The EDCs add their rows starting with ++rowNum, so start at -1
         GridPane gridPane = GUIUtils.createGridPane();
-        gridPane.setPadding(new Insets(10,0,0,10));
+        gridPane.setVgap(8);
+        gridPane.setHgap(12);
+        setupTopPaneEDC(gridPane, -1);
 
-        // create a label with the item name
-        Label itemLabel = new Label(I18N.getLanguageText("edcItem")+" "+codebookItem.getItemName());
-        gridPane.add(itemLabel,0,rowNum,colSpan,1);
+        VBox vBox = new VBox(6, itemLabel, descriptionLabel, codeSystemLabel, codeDescriptionLabel, new Separator(), gridPane, new Separator());
+        vBox.setPadding(new Insets(10,10,4,10));
+        VBox.setMargin(gridPane, new Insets(4, 0, 4, 0));
 
-        // create a label with the description of the item
-        Label descriptionLabel = GUIUtils.createWrappedLabel(I18N.getLanguageText("edcDescription")+" "+codebookItem.getItemDescription(), prefWidth);
-        gridPane.add(descriptionLabel,0,++rowNum,colSpan,1);
+        // add the information and fields to the borderpane
+        borderPane.setTop(vBox);
+    }
 
-        rowNum++;
-
-        // create a label with the codesystem's name and the code of the item in this codesystem
-        Label codeSystemLabel = new Label(I18N.getLanguageText("edcOntology")+" "+codebookItem.getCodeSystemForItem() +" - "+codebookItem.getCodeForItem());
-        gridPane.add(codeSystemLabel,0,++rowNum,colSpan,1);
-
-        // create a label with de description of the code in the codesystem
-        Label codeDescriptionLabel = GUIUtils.createWrappedLabel(I18N.getLanguageText("edcCodeDescription")+" "+codebookItem.getItemCodeDescription(), prefWidth);
-        gridPane.add(codeDescriptionLabel,0,++rowNum,colSpan,1);
-
-        // add a separator for visual purposes
-        gridPane.add(new Separator(),0,++rowNum,colSpan,1);
-
-        // add EDC-specific things to the gridpane
-        setupTopPaneEDC(gridPane, rowNum);
-
-        // add another separator beneath the EDC specific items
-        int nrRows = gridPane.getRowCount();
-        gridPane.add(new Separator(), 0, ++nrRows, colSpan, 1);
-
-        // add the grid pane to the borderpane
-        borderPane.setTop(gridPane);
+    /**
+     * create a label which wraps its text to the available width
+     * @param text the text
+     * @return the label
+     */
+    private static Label wrappedLabel(String text){
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setMaxWidth(Double.MAX_VALUE);
+        label.setMinWidth(0);
+        return label;
     }
 
     /**
@@ -303,6 +300,8 @@ abstract class EDCSpecificPaneDefault implements EDCSpecificPane {
      */
     private void setupCenterPane(){
         codelistPane = CodelistPane.getCodelistPane(key, codebookItem);
+        // on small screens the pane scrolls instead of squeezing the code list to nothing
+        codelistPane.setMinHeight(220);
         borderPane.setCenter(codelistPane);
     }
 

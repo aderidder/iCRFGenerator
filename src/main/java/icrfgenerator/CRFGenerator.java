@@ -20,7 +20,8 @@
 
 package icrfgenerator;
 
-import icrfgenerator.gui.MainWindow;
+import icrfgenerator.gui.shell.AppShell;
+import icrfgenerator.gui.shell.UiTheme;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -33,8 +34,9 @@ class CRFGenerator {
     public static class StartApplication extends Application {
         @Override
         public void start(Stage stage) {
-            MainWindow mainWindow = new MainWindow();
-            mainWindow.createMainWindow(stage);
+            // apply the (light or dark) theme before creating any controls
+            UiTheme.init();
+            new AppShell(stage).show();
         }
     }
 }
