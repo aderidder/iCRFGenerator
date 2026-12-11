@@ -32,6 +32,8 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <javafx.version>16</javafx.version>
+        <!-- direct download of the JavaFX jmods used to build the runtime (the old gluonhq.com/download/... pages no longer exist) -->
+        <fx.download.url>https://download2.gluonhq.com/openjfx/${javafx.version}/openjfx-${javafx.version}_${fx.download.platform}_bin-jmods.zip</fx.download.url>
         <log4j.version>2.25.3</log4j.version>
         <poi.version>5.4.0</poi.version>
     </properties>
@@ -103,6 +105,7 @@
             <properties>
                 <fx.mods.dir>${project.build.directory}\jmods\windows</fx.mods.dir>
                 <fx.sourcename>javafx-${javafx.version}-jmods-windows</fx.sourcename>
+                <fx.download.platform>windows-x64</fx.download.platform>
                 <scripts.dir>${basedir}\src\main\scripts</scripts.dir>
             </properties>
             <build>
@@ -122,7 +125,7 @@
                                 <configuration>
                                     <target>
                                         <!-- download file -->
-                                        <get src="https://gluonhq.com/download/${fx.sourcename}/"
+                                        <get src="${fx.download.url}"
                                              dest="${project.build.directory}/${fx.sourcename}.zip"
                                              verbose="false"
                                              usetimestamp="true"/>
@@ -207,6 +210,7 @@
             <properties>
                 <fx.mods.dir>${project.build.directory}/jmods/mac</fx.mods.dir>
                 <fx.sourcename>javafx-${javafx.version}-jmods-mac</fx.sourcename>
+                <fx.download.platform>osx-x64</fx.download.platform>
                 <scripts.dir>${basedir}/src/main/scripts</scripts.dir>
             </properties>
             <build>
@@ -226,7 +230,7 @@
                                 <configuration>
                                     <target>
                                         <!-- download file -->
-                                        <get src="https://gluonhq.com/download/${fx.sourcename}/"
+                                        <get src="${fx.download.url}"
                                              dest="${project.build.directory}/${fx.sourcename}.zip"
                                              verbose="false"
                                              usetimestamp="true"/>
@@ -323,6 +327,7 @@
     </profiles>
 
     <build>
+        <finalName>iCRFGenerator</finalName>
         <sourceDirectory>src/main/java</sourceDirectory>
         <resources>
             <resource>
@@ -374,7 +379,6 @@
                     <archive>
                         <manifestFile>src/main/resources/META-INF/MANIFEST.MF</manifestFile>
                     </archive>
-                    <finalName>iCRFGenerator</finalName>
                 </configuration>
             </plugin>
         </plugins>
