@@ -231,6 +231,16 @@ public class CodebookManager {
     }
 
     /**
+     * returns the date of the latest published release of the codebook's project
+     * @param codebookName name of the codebook
+     * @return the release date or null if there is none
+     */
+    public String getLatestReleaseDate(String codebookName){
+        CodebookMetaData codebookMetaData = codebookMetaDataMap.get(codebookName);
+        return codebookMetaData == null ? null : codebookMetaData.getLatestReleaseDate();
+    }
+
+    /**
      * returns a list with the available languages for a dataset
      * @param codebookName      name of the codebook
      * @param datasetIdentifier identifier of the dataset

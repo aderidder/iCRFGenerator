@@ -54,4 +54,13 @@ public interface CodebookMetaData {
      * @return a list with all the dataset identifiers
      */
     List<String> getCodebookDatasetIdentifiers();
+
+    /**
+     * returns the date of the latest published release of the codebook's project, if any
+     * (currently only relevant for ART-DECOR)
+     * @return the release date (e.g. 2026-04-22T14:12:30) or null if there is none
+     */
+    default String getLatestReleaseDate(){
+        return null;
+    }
 }

@@ -40,6 +40,7 @@ import java.util.*;
 public class CodebookArtDecorMetaData extends CodebookMetaDataDefault {
     private static final Logger logger = LogManager.getLogger(CodebookArtDecorMetaData.class.getName());
     private static final String dateFormat = "yyyy-MM-dd'T'HH:mm:ss";
+    private String latestReleaseDate = null;
 
     /**
      * constructor
@@ -95,6 +96,36 @@ public class CodebookArtDecorMetaData extends CodebookMetaDataDefault {
             if(nodeList != null) {
                 parseNodeList(nodeList);
             }
+            findLatestReleaseDate(documentElement.getElementsByTagName("project"));
+    }
+
+    /**
+     * Finds the latest published release of the project. The ProjectIndex lists these as e.g.
+     * <project prefix="bgz2017-" versionDate="2026-04-22T14:12:30" language="*" versionLabel="2.0.0">
+     * Full releases have language="*"; "development" is the live version, not a release.
+     * Retrieving a dataset from a release is much faster than from the live version, since releases are precompiled
+     * @param nodeList the project elements
+     */
+    private void findLatestReleaseDate(NodeList nodeList){
+        for(int i=0; i<nodeList.getLength(); i++){
+            Element element = (Element) nodeList.item(i);
+            String versionDate = element.getAttribute("versionDate");
+            if(element.getAttribute("language").equals("*") && versionDate.matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}")){
+                if(latestReleaseDate == null || versionDate.compareTo(latestReleaseDate) > 0){
+                    latestReleaseDate = versionDate;
+                }
+            }
+        }
+        logger.log(Level.INFO, "Latest release found for codebook {}: {}", codebookName, latestReleaseDate);
+    }
+
+    /**
+     * returns the date of the latest published release of the project
+     * @return the release date or null if there is none
+     */
+    @Override
+    public String getLatestReleaseDate(){
+        return latestReleaseDate;
     }
 
     /**

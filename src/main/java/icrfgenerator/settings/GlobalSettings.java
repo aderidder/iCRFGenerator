@@ -47,6 +47,7 @@ public class GlobalSettings {
     private static int codebookReadTimeout = 120000;
 
     private static final Map<String, String> serverToOnlineURL = new HashMap<>();
+    private static final Map<String, String> serverToArtDecorApiURL = new HashMap<>();
 
     /**
      * setup:
@@ -60,6 +61,17 @@ public class GlobalSettings {
         serverToOnlineURL.put("https://ckm.openehr.org/ckm/", "https://ckm.openehr.org/ckm/archetypes/CODEBOOK_PREFIX");
 //        serverToOnlineURL.put("https://decor.nictiz.nl/decor/services/", "https://decor.nictiz.nl/art-decor/decor-project--");
         serverToOnlineURL.put("https://decor.nictiz.nl/decor/services/", "https://decor.nictiz.nl/ad/#/CODEBOOK_PREFIX/project/overview");
+        // ART-DECOR 3 REST API for the ART-DECOR (2) services server
+        serverToArtDecorApiURL.put("https://decor.nictiz.nl/decor/services/", "https://decor.nictiz.nl/exist/apps/api/");
+    }
+
+    /**
+     * returns the ART-DECOR 3 API base URL for a codebook's server, e.g. https://decor.nictiz.nl/exist/apps/api/
+     * @param codebook name of the codebook
+     * @return the API base URL, or null if unknown for this server
+     */
+    public static String getArtDecorApiServer(String codebook){
+        return serverToArtDecorApiURL.get(getServer(codebook));
     }
 
     /**

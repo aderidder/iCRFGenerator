@@ -13,6 +13,9 @@ import java.net.URLConnection;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Scanner;
 
 /**
@@ -61,12 +64,18 @@ public class RestCalls {
         urlConnection.setConnectTimeout(GlobalSettings.getCodebookConnectionTimeout());
         urlConnection.setReadTimeout(GlobalSettings.getCodebookReadTimeout());
 
-        // get a stream to read data from
+        // download to a temporary file and only move it to its final name when the download completed,
+        // to prevent an incomplete file from being used as a cached file
+        File partFile = new File(fileName+".part");
         urlConnection.connect();
-        ReadableByteChannel readableByteChannel = Channels.newChannel(urlConnection.getInputStream());
-        FileOutputStream fileOutputStream = new FileOutputStream(fileName);
-        fileOutputStream.getChannel().transferFrom(readableByteChannel, 0, Long.MAX_VALUE);
-
+        try (ReadableByteChannel readableByteChannel = Channels.newChannel(urlConnection.getInputStream());
+             FileOutputStream fileOutputStream = new FileOutputStream(partFile)) {
+            fileOutputStream.getChannel().transferFrom(readableByteChannel, 0, Long.MAX_VALUE);
+        } catch (IOException e){
+            Files.deleteIfExists(partFile.toPath());
+            throw e;
+        }
+        Files.move(partFile.toPath(), Paths.get(fileName), StandardCopyOption.REPLACE_EXISTING);
     }
 
     /**

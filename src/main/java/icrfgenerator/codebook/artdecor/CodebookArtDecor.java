@@ -86,6 +86,81 @@ public class CodebookArtDecor extends CodebookDefault {
     }
 
     /**
+     * Returns the XML file for a dataset, downloading it if it isn't cached yet.
+     * This is used for both the selected dataset and datasets it references (e.g. ZIBs).
+     * Sources, in order:
+     * 1. ART-DECOR 3 API, from the latest published release of the selected codebook's project. Releases are
+     *    precompiled and also contain the referenced datasets, so everything comes from the same snapshot. Building
+     *    a large dataset (e.g. BgZ) from the live version takes so long that ART-DECOR kills the request.
+     * 2. ART-DECOR 3 API, live version (used when there is no release or the dataset isn't part of it)
+     * 3. ART-DECOR 2 RetrieveDataSet, only for servers without a known ART-DECOR 3 API
+     * @param codebookName     name of the selected codebook
+     * @param datasetId        id of the dataset, e.g. 2.16.840.1.113883.2.4.3.11.60.42.1.1
+     * @param extendedLanguage language of interest of the dataset, e.g. nl-NL
+     * @param effectiveDate    the original string representation of the dataset's effectiveDate
+     * @return the dataset file
+     */
+    private static File getArtDecorCodebookFile(String codebookName, String datasetId, String extendedLanguage, String effectiveDate){
+        File file = new File(GlobalSettings.getCacheDir()+File.separator+datasetId+extendedLanguage+".xml");
+        if(file.exists()){
+            return file;
+        }
+
+        List<String> uris = new ArrayList<>();
+        String apiServer = GlobalSettings.getArtDecorApiServer(codebookName);
+        if(apiServer != null){
+            String extractUri = apiServer+"dataset/"+datasetId+"/"+encode(effectiveDate)+"/$extract?language="+encode(extendedLanguage)+"&format=xml";
+            String releaseDate = CodebookManager.getInstance().getLatestReleaseDate(codebookName);
+            if(releaseDate != null){
+                uris.add(extractUri+"&project="+encode(GlobalSettings.getCodebookPrefix(codebookName))+"&release="+encode(releaseDate));
+            }
+            uris.add(extractUri);
+        }
+        else{
+            uris.add(GlobalSettings.getServer(codebookName)+"RetrieveDataSet?id="+datasetId+"&language="+extendedLanguage+"&format=xml&effectiveDate="+effectiveDate);
+        }
+
+        for(String uri : uris){
+            if(tryDownload(uri, file)){
+                return file;
+            }
+        }
+        throw new RuntimeException("There was an issue downloading the source file... This is fatal...");
+    }
+
+    /**
+     * Attempts to download a dataset and checks that the result is a dataset
+     * (ART-DECOR may e.g. return an <exception> instead)
+     * @param uri  where to download the dataset
+     * @param file where to store the dataset
+     * @return true if the dataset was downloaded successfully
+     */
+    private static boolean tryDownload(String uri, File file){
+        try {
+            RestCalls.getFile(uri, file.getPath());
+            if(file.exists() && getRootElement(file).getTagName().equals("dataset")){
+                return true;
+            }
+            logger.log(Level.WARN, "No dataset returned by {}", uri);
+        } catch (Exception e){
+            logger.log(Level.WARN, "Could not retrieve a dataset using {}: {}", uri, e.getMessage());
+        }
+        if(file.exists() && !file.delete()){
+            logger.log(Level.ERROR, "Could not delete {}", file.getPath());
+        }
+        return false;
+    }
+
+    /**
+     * URL-encode a value
+     * @param value the value
+     * @return the encoded value
+     */
+    private static String encode(String value){
+        return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /**
      * unique id generator, which is basically adding a unique postfix to an id
      * this is necessary because of the repeats in the zibs and because of the dummy fields
      * @param id the id as stored in art-decor
@@ -93,21 +168,6 @@ public class CodebookArtDecor extends CodebookDefault {
      */
     private String getUniqueId(String id){
         return KeyUtils.getKey(codebookName, datasetId, id, Integer.toString(uniqueCounter++));
-    }
-
-    /**
-     * Downloads an XML file based on datasetId and language from Art-Decor if it doesn't
-     * exist and then attempts to create a codebook for the local datafile
-     * @param codebookName     name of the codebook
-     * @param datasetId        id of the dataset, e.g. 2.16.840.1.113883.2.4.3.11.60.42.1.1
-     * @param extendedLanguage language of interest of the dataset, e.g. nl-NL
-     * @param effectiveDate    the original string representation of the effectiveDate
-     */
-    private static File getArtDecorCodebookFile(String codebookName, String datasetId, String extendedLanguage, String effectiveDate){
-        String uri = GlobalSettings.getServer(codebookName)+"RetrieveDataSet?id="+datasetId+"&language="+extendedLanguage+"&format=xml&effectiveDate="+effectiveDate;
-        String dir = GlobalSettings.getCacheDir()+File.separator;
-        String fileName = dir+datasetId+extendedLanguage+".xml";
-        return RestCalls.getFile(uri, fileName);
     }
 
     /**
@@ -234,10 +294,15 @@ public class CodebookArtDecor extends CodebookDefault {
     private Element getRefOtherCodebookElement(Element element){
         String ref = element.getAttribute("ref");
         String datasetId = element.getAttribute("datasetId");
-        String flexibility = element.getAttribute("flexibility");
+        // datasetEffectiveDate is the referenced dataset's version; flexibility is the referenced concept's version,
+        // which is only used if the former is missing
+        String datasetEffectiveDate = element.getAttribute("datasetEffectiveDate");
+        if(datasetEffectiveDate.isEmpty()){
+            datasetEffectiveDate = element.getAttribute("flexibility");
+        }
 
         // get the xml file for the referred dataset and the rootelement
-        File xmlFile = getArtDecorCodebookFile(codebookName, datasetId, extendedLanguage, flexibility);
+        File xmlFile = getArtDecorCodebookFile(codebookName, datasetId, extendedLanguage, datasetEffectiveDate);
         Element rootElement = getRootElement(xmlFile);
 
         // use xpath to quickly find our element of interest and return it
