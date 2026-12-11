@@ -72,13 +72,13 @@ public class SummaryPage extends WizardStep {
         message.getStyleClass().add(Styles.SUCCESS);
 
         VBox card = new VBox(10, message, buttons, tip);
-        card.setMaxWidth(760);
 
+        // shown below the summary
         if(generatedCard != null){
             content.getChildren().remove(generatedCard);
         }
         generatedCard = card;
-        content.getChildren().add(0, card);
+        content.getChildren().add(card);
     }
 
     /**
@@ -113,7 +113,6 @@ public class SummaryPage extends WizardStep {
         Card card = new Card();
         card.setHeader(title);
         card.setBody(summary);
-        card.setMaxWidth(760);
 
         generatedCard = null;
         content.getChildren().setAll(card);

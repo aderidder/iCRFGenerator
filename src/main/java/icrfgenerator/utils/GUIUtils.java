@@ -234,7 +234,6 @@ public class GUIUtils {
         retryButton.setOnAction(event -> retry.run());
 
         VBox vBox = new VBox(12, message, hint, detailsLabel, retryButton);
-        vBox.setMaxWidth(760);
         vBox.setAlignment(Pos.TOP_LEFT);
         VBox outer = new VBox(vBox);
         outer.setAlignment(Pos.TOP_LEFT);
@@ -269,7 +268,6 @@ public class GUIUtils {
     public static Node createErrorPane(String message){
         Message errorMessage = new Message(null, message, new FontIcon(Material2AL.ERROR_OUTLINE));
         errorMessage.getStyleClass().add(Styles.DANGER);
-        errorMessage.setMaxWidth(760);
 
         VBox vBox = new VBox(errorMessage);
         vBox.setAlignment(Pos.TOP_LEFT);
