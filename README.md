@@ -1,9 +1,5 @@
 # The iCRF Generator
 
-**Update. The iCRF Generator’s openEHR support is currently non-functional. The library we rely on is not compatible with the ADL 2.4 format returned by openEHR. We are awaiting ADL 2.4 support in this underlying dependency before functionality can be restored.**<br>
-
----
-
 Semantic interoperability of clinical data requires the use of a common vocabulary, such as SNOMED-CT. Unfortunately, mapping data to such a terminology is time-consuming and requires expert knowledge of both the dataset and the terminology. A viable alternative can be the reuse of codebooks - published dataset definitions which, in some cases, have already been mapped to a terminology. We designed the iCRF Generator, a tool which makes it easy to generate interoperable Case Report Forms (iCRFs) for several major EDCs, including Castor and REDCap. The tool currently provides access to multiple codebooks stored online in ART-DECOR and OpenEHR, such as: 
 * The Basic Health Data Set (Basisgegevensset Zorg), which is the national standard hospitals will use to exchange electronic healthcare record data
 * RIVM’s population screening colorectal cancer and cervical cancer
@@ -14,6 +10,14 @@ By using the definitions from such codebooks, a user ensures interoperability wi
 ***Learn more about the iCRF Generator in the [publication](https://f1000research.com/articles/9-81). If you use the iCRF Generator for your project, please cite the paper!***
 
 ## News
+New in 2.2 - minor release:
+* openEHR support restored. openEHR's CKM now returns ADL 2.4, which the Archie library cannot parse; archetypes are now retrieved in ADL 1.4 and converted to ADL2
+* Updated the Archie library to 4.1.0
+* Fixed openEHR quantities with multiple unit options (e.g. cm / inch / mm); the first option is used and all options are listed in the item's description
+* Fixed ART-DECOR time-outs for large datasets such as the BgZ. Datasets and the datasets they reference (e.g. ZIBs) are now retrieved via the ART-DECOR 3 API from the project's latest published release, falling back to the live version if needed
+* Large ART-DECOR codebooks are processed much faster (BgZ: from ~2.5 minutes to a few seconds)
+* Interrupted downloads no longer leave a broken file in the cache
+
 New in 2.1 - minor release:
 * Fixed ART-DECOR's web-call, which now requires an extra parameter
 * Updated outdated packages
