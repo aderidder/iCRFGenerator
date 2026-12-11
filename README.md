@@ -1,6 +1,6 @@
 # The iCRF Generator
 
-**Update. As of version 2.2, the iCRF Generator's openEHR support works again, and large ART-DECOR codebooks such as the BgZ no longer time out. See the [News](#news) section for details.**<br>
+**Update. Version 3.0 comes with a completely new user interface, which works on both laptop and desktop screens, with a light and a dark theme. See the [News](#news) section for details.**<br>
 
 ---
 
@@ -14,6 +14,21 @@ By using the definitions from such codebooks, a user ensures interoperability wi
 ***Learn more about the iCRF Generator in the [publication](https://f1000research.com/articles/9-81). If you use the iCRF Generator for your project, please cite the paper!***
 
 ## News
+New in 3.0 - major release:
+* New user interface: a single window with the steps in a sidebar (format, codebooks, datasets, languages, items, summary), which adapts to laptop and desktop screens
+  * Light and dark theme in the Health-RI colours
+  * Codebooks can be filtered and show their source (ART-DECOR / openEHR)
+  * The items page uses the space more efficiently: the item tree and the item's details (including its code list) fit on one screen, and the divider between them can be moved
+  * Generating the CRF(s) no longer freezes the window; afterwards you can open the folder, start a new CRF or exit
+  * Clear error messages when a codebook can't be retrieved (e.g. the server is down, a timeout, no internet connection), with a "Try again" button
+  * Loading screens show which codebooks are being retrieved
+* openEHR:
+  * Fixed missing answer options of ordinal items (e.g. the Glasgow Coma Scale responses)
+  * Structural nodes in the tree are named after their role (Events, Data, State, Protocol) instead of NO_TEXT
+* ART-DECOR: the datasets a dataset refers to (e.g. ZIBs) are retrieved from the same source as the dataset itself, which avoids many unnecessary requests
+* Now runs on Java 25 and JavaFX 25; the Mac version also runs natively on Apple Silicon
+* The distribution files are named iCRFGenerator-&lt;version&gt;_pc.zip and iCRFGenerator-&lt;version&gt;_mac.zip
+
 New in 2.2 - minor release:
 * openEHR support restored. openEHR's CKM now returns ADL 2.4, which the Archie library cannot parse; archetypes are now retrieved in ADL 1.4 and converted to ADL2
 * Updated the Archie library to 4.1.0
@@ -110,6 +125,8 @@ the downloaded codebooks locally in the cache directory, so subsequent loading o
 Unpack the file and double-click on runme.bat
 
 ### Mac
+The Mac distribution is built for either Apple Silicon or Intel, depending on the Mac it was built on.
+
 First time: 
 Unpack the file and ***right-click*** the runme.command file and select ***open***
 
