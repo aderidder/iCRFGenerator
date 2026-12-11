@@ -69,6 +69,10 @@ public class CodebookArtDecor extends CodebookDefault {
     private final List<String> detectInfiniteReferencing = new ArrayList<>();
     private final Map<String, String> codeSystemMap = new HashMap<>();
     private final Map<String, TerminologyElement> terminologyAssociationMap = new HashMap<>();
+    // dataset file path -> (concept id -> concept element), see getConceptIndex
+    private final Map<String, Map<String, Element>> conceptIndexCache = new HashMap<>();
+    // document -> its codesystems ([id, name]), see addCodeSystem
+    private final Map<Document, List<String[]>> codeSystemsPerDocument = new IdentityHashMap<>();
 
     /**
      * Codebook constructor
@@ -301,19 +305,29 @@ public class CodebookArtDecor extends CodebookDefault {
             datasetEffectiveDate = element.getAttribute("flexibility");
         }
 
-        // get the xml file for the referred dataset and the rootelement
+        // get the xml file for the referred dataset and look up the referred concept
         File xmlFile = getArtDecorCodebookFile(codebookName, datasetId, extendedLanguage, datasetEffectiveDate);
-        Element rootElement = getRootElement(xmlFile);
+        return getConceptIndex(xmlFile).get(ref);
+    }
 
-        // use xpath to quickly find our element of interest and return it
-        XPath xPath = XPathFactory.newInstance().newXPath();
-        try {
-            String expression = "//concept[@id='" + ref + "']";
-            return (Element) xPath.compile(expression).evaluate(rootElement, XPathConstants.NODE);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return null;
+    /**
+     * Returns an index of concept id -> concept element for a dataset file. The file is parsed and indexed only once,
+     * since a dataset (e.g. BgZ references itself and the same ZIBs many times) can be referenced often,
+     * and re-parsing a large file and searching it every time is slow.
+     * If an id occurs more than once, the first one in document order is used.
+     * @param file the dataset file
+     * @return map with the concept id as key and the concept element as value
+     */
+    private Map<String, Element> getConceptIndex(File file){
+        return conceptIndexCache.computeIfAbsent(file.getAbsolutePath(), path -> {
+            Map<String, Element> index = new HashMap<>();
+            NodeList concepts = getRootElement(file).getElementsByTagName("concept");
+            for(int i=0; i<concepts.getLength(); i++){
+                Element concept = (Element) concepts.item(i);
+                index.putIfAbsent(concept.getAttribute("id"), concept);
+            }
+            return index;
+        });
     }
 
     /**
@@ -579,22 +593,31 @@ public class CodebookArtDecor extends CodebookDefault {
      * @param element
      */
     private void addCodeSystem(Element element){
-        handleCodeSystems(element, "//sourceCodeSystem", "id", "identifierName");
-//        handleCodeSystems(element, "//terminologyAssociation", "codeSystem", "codeSystemName");
+        // The sourceCodeSystem elements are searched for in the whole document. createBook calls this for every group,
+        // so searching the document every time is very slow for large datasets (e.g. BgZ). Hence, the codesystems are
+        // looked up once per document and (re-)applied on every call, as different documents may use a different name
+        // for the same codesystem (e.g. SNOMED CT vs SNOMED Clinical Terms)
+        List<String[]> codeSystems = codeSystemsPerDocument.computeIfAbsent(element.getOwnerDocument(),
+                document -> findCodeSystems(document, "sourceCodeSystem", "id", "identifierName"));
+        codeSystems.forEach(codeSystem -> codeSystemMap.put(codeSystem[0], codeSystem[1]));
     }
 
-
-    private void handleCodeSystems(Element element, String expression, String idAttribute, String nameAttribute){
-        try {
-            XPath xPath = XPathFactory.newInstance().newXPath();
-            NodeList elementSet = (NodeList) xPath.compile(expression).evaluate(element, XPathConstants.NODESET);
-            for(int i=0; i<elementSet.getLength(); i++){
-                Element curElement = (Element) elementSet.item(i);
-                codeSystemMap.put(getAttributeValue(curElement, idAttribute), getAttributeValue(curElement, nameAttribute));
-            }
-        } catch (Exception e){
-            logger.log(Level.ERROR, "Unexpected issue while searching for codesystems in the XML file: "+e.getMessage());
+    /**
+     * find the codesystem ids and names in all elements with the given tag name in the document
+     * @param document      the document
+     * @param tagName       name of the elements with codesystem information
+     * @param idAttribute   attribute with the codesystem's id
+     * @param nameAttribute attribute with the codesystem's name
+     * @return list with [id, name] in document order
+     */
+    private List<String[]> findCodeSystems(Document document, String tagName, String idAttribute, String nameAttribute){
+        List<String[]> codeSystems = new ArrayList<>();
+        NodeList elementSet = document.getElementsByTagName(tagName);
+        for(int i=0; i<elementSet.getLength(); i++){
+            Element curElement = (Element) elementSet.item(i);
+            codeSystems.add(new String[]{getAttributeValue(curElement, idAttribute), getAttributeValue(curElement, nameAttribute)});
         }
+        return codeSystems;
     }
 
     /**
