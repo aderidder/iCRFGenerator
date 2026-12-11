@@ -60,7 +60,14 @@ public class SummaryPage extends WizardStep {
         Button startOverButton = new Button(I18N.getLanguageText("generatedStartOver"), new FontIcon(Material2AL.ADD));
         startOverButton.getStyleClass().add(Styles.ACCENT);
         startOverButton.setOnAction(event -> startOver.run());
-        HBox buttons = new HBox(8, openFolderButton, startOverButton);
+        // the CRF has been saved, so closing the program is a natural next step
+        Button exitButton = new Button(I18N.getLanguageText("generatedExit"), new FontIcon(Material2AL.EXIT_TO_APP));
+        exitButton.getStyleClass().add(Styles.FLAT);
+        exitButton.setOnAction(event -> {
+            javafx.application.Platform.exit();
+            System.exit(0);
+        });
+        HBox buttons = new HBox(8, openFolderButton, startOverButton, exitButton);
 
         Label tip = new Label(I18N.getLanguageText("generatedTip"));
         tip.setWrapText(true);
