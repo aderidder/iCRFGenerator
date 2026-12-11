@@ -20,8 +20,8 @@
 <assembly xmlns="http://maven.apache.org/ASSEMBLY/2.0.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.0.0 http://maven.apache.org/xsd/assembly-2.0.0.xsd">
-    <!-- the zip is named <build finalName>-<id>, i.e. iCRFGenerator-<version>-zip distribution.zip -->
-    <id>${project.version}-zip distribution</id>
+    <!-- the zip is named <build finalName>-<id>, i.e. iCRFGenerator-<version>_mac.zip -->
+    <id>${project.version}_mac</id>
     <formats>
         <format>zip</format>
     </formats>
