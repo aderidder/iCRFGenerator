@@ -26,6 +26,7 @@ import icrfgenerator.gui.i18n.I18N;
 import icrfgenerator.gui.shell.WizardStep;
 import icrfgenerator.settings.GlobalSettings;
 import icrfgenerator.settings.runsettings.RunSettings;
+import icrfgenerator.utils.GUIUtils;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Pos;
@@ -186,7 +187,7 @@ public class SelectCodebooksPage extends WizardStep {
             // add an event to it
             addCheckBoxEvent(checkBox);
 
-            HBox row = new HBox(10, checkBox, createSourceBadge(codebook), createLinkButton(codebook));
+            HBox row = new HBox(10, checkBox, GUIUtils.createSourceBadge(codebook), createLinkButton(codebook));
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().add("codebook-row");
             row.setId(codebook);
@@ -197,18 +198,6 @@ public class SelectCodebooksPage extends WizardStep {
         scrollPane.setFitToWidth(true);
         scrollPane.getStyleClass().add("list-card");
         return scrollPane;
-    }
-
-    /**
-     * create a badge showing the codebook's source (e.g. ART-DECOR, openEHR)
-     * @param codebook name of the codebook
-     * @return the badge
-     */
-    private Label createSourceBadge(String codebook){
-        String source = GlobalSettings.getSource(codebook);
-        Label badge = new Label(source);
-        badge.getStyleClass().addAll("source-badge", "source-" + source.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""));
-        return badge;
     }
 
     /**

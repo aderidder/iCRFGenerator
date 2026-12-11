@@ -157,8 +157,9 @@ public class SelectDatasetsPage extends WizardStep {
      * create some loading awareness for the user
      */
     private void setLoadingContent(){
-        this.setHeaderText(I18N.getLanguageText("pageSelectDatasetsLoadingPageTitle"));
-        this.setContent(GUIUtils.createLoadingPane(I18N.getLanguageText("pageSelectDatasetsLoadingTitle")));
+        // the loading card already says what is happening, so the page keeps its normal subtitle
+        this.setHeaderText(I18N.getLanguageText("pageSelectDatasetsTitle"));
+        this.setContent(GUIUtils.createLoadingPane(I18N.getLanguageText("loadingVersionsTitle"), runSettings.getSelectedCodebooks(), null));
     }
 
     /**

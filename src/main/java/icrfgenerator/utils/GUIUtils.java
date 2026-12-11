@@ -32,6 +32,8 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
@@ -109,19 +111,83 @@ public class GUIUtils {
      * @return the pane
      */
     public static Node createLoadingPane(String message){
+        return createLoadingPane(message, List.of(), null);
+    }
+
+    /**
+     * create a loading card: a spinner, a title, the codebooks that are being retrieved (with their source)
+     * and optionally a hint
+     * @param title         what is being done, e.g. "Retrieving the codebooks"
+     * @param codebookNames the codebooks being retrieved
+     * @param hint          an extra explanation, or null
+     * @return the pane
+     */
+    public static Node createLoadingPane(String title, List<String> codebookNames, String hint){
         ProgressIndicator progressIndicator = new ProgressIndicator();
-        progressIndicator.setPrefSize(56, 56);
+        progressIndicator.setPrefSize(44, 44);
+        progressIndicator.setMinSize(44, 44);
 
-        Label label = new Label(message);
-        label.setWrapText(true);
-        label.setMaxWidth(520);
-        label.setTextAlignment(TextAlignment.CENTER);
-        label.getStyleClass().add(Styles.TEXT_MUTED);
+        Label titleLabel = new Label(title);
+        titleLabel.getStyleClass().add(Styles.TITLE_4);
+        titleLabel.setWrapText(true);
 
-        VBox vBox = new VBox(18, progressIndicator, label);
-        vBox.setAlignment(Pos.CENTER);
-        vBox.getStyleClass().add("loading-pane");
-        return vBox;
+        HBox header = new HBox(16, progressIndicator, titleLabel);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        VBox card = new VBox(14, header);
+        card.getStyleClass().add("loading-card");
+        card.setMaxWidth(560);
+        card.setFillWidth(true);
+
+        // the codebooks that are being retrieved, with their source
+        if(!codebookNames.isEmpty()){
+            VBox codebooks = new VBox(6);
+            for(String codebookName : codebookNames){
+                Label name = new Label(codebookName);
+                name.setMinWidth(0);
+                HBox row = new HBox(10, name, new atlantafx.base.controls.Spacer(), createSourceBadge(codebookName));
+                row.setAlignment(Pos.CENTER_LEFT);
+                codebooks.getChildren().add(row);
+            }
+            codebooks.getStyleClass().add("loading-codebooks");
+            card.getChildren().add(codebooks);
+        }
+
+        if(hint != null && !hint.isBlank()){
+            Label hintLabel = new Label(hint);
+            hintLabel.setWrapText(true);
+            hintLabel.getStyleClass().addAll(Styles.TEXT_MUTED, Styles.TEXT_SMALL);
+            card.getChildren().add(hintLabel);
+        }
+
+        // the card is shown in the upper part of the page, which looks more balanced than the exact centre
+        VBox outer = new VBox(card);
+        outer.setAlignment(Pos.TOP_CENTER);
+        outer.getStyleClass().add("loading-pane");
+        return outer;
+    }
+
+    /**
+     * create a badge showing a codebook's source (e.g. ART-DECOR, openEHR)
+     * @param codebookName name of the codebook
+     * @return the badge
+     */
+    public static Label createSourceBadge(String codebookName){
+        String source = icrfgenerator.settings.GlobalSettings.getSource(codebookName);
+        Label badge = new Label(source);
+        badge.getStyleClass().addAll("source-badge", "source-" + source.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", ""));
+        badge.setMinWidth(Region.USE_PREF_SIZE);
+        return badge;
+    }
+
+    /**
+     * whether any of the codebooks comes from ART-DECOR
+     * @param codebookNames the codebooks
+     * @return true if at least one is an ART-DECOR codebook
+     */
+    public static boolean anyFromArtDecor(List<String> codebookNames){
+        return codebookNames.stream().anyMatch(name ->
+                icrfgenerator.settings.GlobalSettings.getSource(name).toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z]", "").equals("ARTDECOR"));
     }
 
     /**

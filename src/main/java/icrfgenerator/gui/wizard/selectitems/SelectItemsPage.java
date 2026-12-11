@@ -189,8 +189,15 @@ public class SelectItemsPage extends WizardStep {
      * create some loading awareness for the user
      */
     private void setLoadingContent(){
-        this.setHeaderText(I18N.getLanguageText("pageSelectItemsLoadingPageTitle"));
-        this.setContent(GUIUtils.createLoadingPane(I18N.getLanguageText("pageSelectItemsLoadingTitle")));
+        // the loading card already says what is happening, so the page keeps its normal subtitle
+        this.setHeaderText(I18N.getLanguageText("pageSelectItemsTitle")+" "+runSettings.getEDC().getEDCName()+" CRF");
+        // the hint about ART-DECOR preparing large codebooks only applies to ART-DECOR codebooks
+        List<String> codebooks = runSettings.getSelectedCodebooks();
+        String hint = I18N.getLanguageText("loadingFirstTimeHint");
+        if(GUIUtils.anyFromArtDecor(codebooks)){
+            hint += " " + I18N.getLanguageText("loadingArtDecorHint");
+        }
+        this.setContent(GUIUtils.createLoadingPane(I18N.getLanguageText("loadingItemsTitle"), codebooks, hint));
     }
 
     /**

@@ -453,7 +453,26 @@
 }
 
 .loading-pane {
-    -fx-padding: 40;
+    -fx-padding: 56 20 20 20;
+}
+
+.loading-card {
+    -fx-padding: 20 24 20 24;
+    -fx-background-color: -color-bg-default;
+    -fx-background-radius: 10;
+    -fx-border-color: -color-border-default;
+    -fx-border-radius: 10;
+}
+
+/* a clearly visible spinner, also in the dark theme */
+.loading-card .progress-indicator {
+    -fx-progress-color: -color-accent-fg;
+}
+
+.loading-codebooks {
+    -fx-padding: 12 0 0 0;
+    -fx-border-color: -color-border-muted transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
 }
 
 /* ---------------------------------------------------------------- dialogs */
