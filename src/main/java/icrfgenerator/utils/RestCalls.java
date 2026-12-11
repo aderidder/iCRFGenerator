@@ -8,6 +8,8 @@ import org.apache.logging.log4j.Logger;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
@@ -45,8 +47,33 @@ public class RestCalls {
             logger.log(Level.INFO, "Opening the codebook file: "+dataFile.getName());
             return dataFile;
         } catch (IOException e) {
-            throw new RuntimeException("There was an issue downloading the source file... This is fatal...");
+            // keep the cause, so the user can be told what went wrong
+            throw new UncheckedIOException("Downloading " + uri + " failed: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * open a connection and check the server's response. An HTTP error status (e.g. 404, 502) results in an
+     * HttpStatusException, which tells what went wrong, instead of a generic IOException
+     * @param uri            the uri
+     * @param connectTimeout connect timeout in milliseconds
+     * @param readTimeout    read timeout in milliseconds
+     * @return the opened connection
+     * @throws IOException if the connection fails or the server returns an error status
+     */
+    public static URLConnection openConnection(String uri, int connectTimeout, int readTimeout) throws IOException {
+        URLConnection urlConnection = toUrl(uri).openConnection();
+        urlConnection.setConnectTimeout(connectTimeout);
+        urlConnection.setReadTimeout(readTimeout);
+        urlConnection.connect();
+        if(urlConnection instanceof HttpURLConnection httpURLConnection){
+            int statusCode = httpURLConnection.getResponseCode();
+            if(statusCode >= 400){
+                httpURLConnection.disconnect();
+                throw new HttpStatusException(statusCode, uri);
+            }
+        }
+        return urlConnection;
     }
 
     /**
@@ -58,18 +85,12 @@ public class RestCalls {
     private static void downloadFile(String uri, String fileName) throws IOException{
         logger.log(Level.INFO, "Retrieving a codebook using "+uri);
 
-        // open a url connection
-        URL url = toUrl(uri);
-        URLConnection urlConnection = url.openConnection();
-
-        // set the connection timeout as specified in the global settings
-        urlConnection.setConnectTimeout(GlobalSettings.getCodebookConnectionTimeout());
-        urlConnection.setReadTimeout(GlobalSettings.getCodebookReadTimeout());
+        // open a url connection, with the timeouts as specified in the global settings
+        URLConnection urlConnection = openConnection(uri, GlobalSettings.getCodebookConnectionTimeout(), GlobalSettings.getCodebookReadTimeout());
 
         // download to a temporary file and only move it to its final name when the download completed,
         // to prevent an incomplete file from being used as a cached file
         File partFile = new File(fileName+".part");
-        urlConnection.connect();
         try (ReadableByteChannel readableByteChannel = Channels.newChannel(urlConnection.getInputStream());
              FileOutputStream fileOutputStream = new FileOutputStream(partFile)) {
             fileOutputStream.getChannel().transferFrom(readableByteChannel, 0, Long.MAX_VALUE);

@@ -124,12 +124,15 @@ public class CodebookArtDecor extends CodebookDefault {
             uris.add(GlobalSettings.getServer(codebookName)+"RetrieveDataSet?id="+datasetId+"&language="+extendedLanguage+"&format=xml&effectiveDate="+effectiveDate);
         }
 
+        Exception lastProblem = null;
         for(String uri : uris){
-            if(tryDownload(uri, file)){
+            lastProblem = tryDownload(uri, file);
+            if(lastProblem == null){
                 return file;
             }
         }
-        throw new RuntimeException("There was an issue downloading the source file... This is fatal...");
+        // report the problem of the last attempt (the live version), which tells the user what went wrong
+        throw new RuntimeException("The dataset could not be retrieved from ART-DECOR: " + lastProblem.getMessage(), lastProblem);
     }
 
     /**
@@ -137,22 +140,25 @@ public class CodebookArtDecor extends CodebookDefault {
      * (ART-DECOR may e.g. return an <exception> instead)
      * @param uri  where to download the dataset
      * @param file where to store the dataset
-     * @return true if the dataset was downloaded successfully
+     * @return null if the dataset was downloaded successfully, otherwise the problem
      */
-    private static boolean tryDownload(String uri, File file){
+    private static Exception tryDownload(String uri, File file){
+        Exception problem;
         try {
             RestCalls.getFile(uri, file.getPath());
             if(file.exists() && getRootElement(file).getTagName().equals("dataset")){
-                return true;
+                return null;
             }
             logger.log(Level.WARN, "No dataset returned by {}", uri);
+            problem = new java.io.IOException("ART-DECOR did not return a dataset for " + uri);
         } catch (Exception e){
             logger.log(Level.WARN, "Could not retrieve a dataset using {}: {}", uri, e.getMessage());
+            problem = e;
         }
         if(file.exists() && !file.delete()){
             logger.log(Level.ERROR, "Could not delete {}", file.getPath());
         }
-        return false;
+        return problem;
     }
 
     /**
@@ -188,8 +194,7 @@ public class CodebookArtDecor extends CodebookDefault {
             // get the root element
             return dom.getDocumentElement();
         } catch (Exception e){
-            e.printStackTrace();
-            throw new RuntimeException("There was an issue finding the root element in the xml.. This is fatal...");
+            throw new RuntimeException("The file " + file.getName() + " could not be read: " + e.getMessage(), e);
         }
     }
 

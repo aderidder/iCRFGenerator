@@ -263,7 +263,8 @@ public class GlobalSettings {
      * @return the read timeout for metadata retrieval
      */
     public static int getMetaDataReadTimeout() {
-        return metaDataReadTimeout;
+        // the timeout from the settings also applies to the metadata (the error message suggests increasing it)
+        return Math.max(metaDataReadTimeout, codebookReadTimeout);
     }
 
     /**

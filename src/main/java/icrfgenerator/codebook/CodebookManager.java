@@ -163,8 +163,14 @@ public class CodebookManager {
 
         // check whether this codebook already exists in the map
         if(!codebookItemsMap.containsKey(key)){
-            // if it doesn't, add it
-            codebookItemsMap.put(key, CodebookFactory.generateCodebook(datasetId, extendedLanguage, codebookName));
+            // if it doesn't, add it. If that fails, keep track of which codebook it was
+            try {
+                codebookItemsMap.put(key, CodebookFactory.generateCodebook(datasetId, extendedLanguage, codebookName));
+            } catch (CodebookRetrievalException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                throw new CodebookRetrievalException(codebookName, e);
+            }
         }
     }
 
@@ -175,7 +181,14 @@ public class CodebookManager {
         List<String> codebookNames = RunSettings.getInstance().getSelectedCodebooks();
         for(String codebookName:codebookNames){
             if(!codebookMetaDataMap.containsKey(codebookName)){
-                codebookMetaDataMap.put(codebookName, CodebookMetaDataFactory.getMetaData(codebookName));
+                // if retrieving the metadata fails, keep track of which codebook it was
+                try {
+                    codebookMetaDataMap.put(codebookName, CodebookMetaDataFactory.getMetaData(codebookName));
+                } catch (CodebookRetrievalException e) {
+                    throw e;
+                } catch (RuntimeException e) {
+                    throw new CodebookRetrievalException(codebookName, e);
+                }
             }
         }
     }

@@ -40,11 +40,33 @@ public class OpenEHRCodebookRepository {
      */
     static void addCodebook(String codebookName){
         if(!nameToFlattenedArchetype.containsKey(codebookName)){
-            try {
-                parseFile(codebookName, getFile(codebookName));
-            } catch (IOException | ADLParseException e) {
-                e.printStackTrace();
-            }
+            parseAndCheck(codebookName, getFile(codebookName));
+        }
+    }
+
+    /**
+     * parse a downloaded archetype and check that it was added. Problems are reported (instead of only printed),
+     * so the user can be told what went wrong. A file that can't be used is removed from the cache, so it is
+     * downloaded again next time
+     * @param codebookName name of the codebook
+     * @param file         the archetype file
+     */
+    private static void parseAndCheck(String codebookName, File file){
+        try {
+            parseFile(codebookName, file);
+        } catch (IOException | ADLParseException e) {
+            deleteCachedFile(file);
+            throw new IllegalStateException("The openEHR archetype " + codebookName + " could not be read: " + e.getMessage(), e);
+        }
+        if(!nameToFlattenedArchetype.containsKey(codebookName)){
+            deleteCachedFile(file);
+            throw new IllegalStateException("The openEHR archetype " + codebookName + " could not be converted or validated (see the log for details)");
+        }
+    }
+
+    private static void deleteCachedFile(File file){
+        if(file.exists() && !file.delete()){
+            logger.error("Could not delete " + file.getPath());
         }
     }
 
@@ -70,11 +92,7 @@ public class OpenEHRCodebookRepository {
      */
     static void addRefCodebook(String parentCodebook, String refCodebookName, String refCodebookId){
         if(!nameToFlattenedArchetype.containsKey(refCodebookName)){
-            try {
-                parseFile(refCodebookName, getRefFile(parentCodebook, refCodebookName, refCodebookId));
-            } catch (IOException | ADLParseException e) {
-                e.printStackTrace();
-            }
+            parseAndCheck(refCodebookName, getRefFile(parentCodebook, refCodebookName, refCodebookId));
         }
     }
 

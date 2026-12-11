@@ -38,6 +38,9 @@ import javafx.scene.text.TextAlignment;
 import org.controlsfx.control.CheckComboBox;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.material2.Material2AL;
+import org.kordamp.ikonli.material2.Material2MZ;
+import icrfgenerator.gui.i18n.I18N;
+import javafx.scene.control.Button;
 
 import java.util.List;
 
@@ -119,6 +122,77 @@ public class GUIUtils {
         vBox.setAlignment(Pos.CENTER);
         vBox.getStyleClass().add("loading-pane");
         return vBox;
+    }
+
+    /**
+     * create a pane explaining why retrieving a codebook failed: which codebook and source, what went wrong,
+     * what the user can do about it and the technical details, plus a button to try again
+     * @param throwable   the problem
+     * @param fallbackKey i18n key of a general message, used when nothing specific is known
+     * @param retry       called when the user presses "try again"
+     * @return the pane
+     */
+    public static Node createRetrievalErrorPane(Throwable throwable, String fallbackKey, Runnable retry){
+        if(throwable == null){
+            return createErrorPane(I18N.getLanguageText(fallbackKey));
+        }
+        RetrievalProblem problem = RetrievalProblem.of(throwable);
+        String typeKey = switch (problem.getType()) {
+            case SERVER_ERROR -> "retrievalServerError";
+            case NOT_FOUND -> "retrievalNotFound";
+            case REQUEST_REFUSED -> "retrievalRefused";
+            case TIMEOUT -> "retrievalTimeout";
+            case NO_CONNECTION -> "retrievalNoConnection";
+            case SECURE_CONNECTION -> "retrievalSecureConnection";
+            case INVALID_DATA -> "retrievalInvalidData";
+            case OTHER -> "retrievalOther";
+        };
+
+        String title = problem.getCodebookName().isEmpty()
+                ? I18N.getLanguageText("retrievalTitleGeneric")
+                : fill(I18N.getLanguageText("retrievalTitle"), problem);
+        Message message = new Message(title, fill(I18N.getLanguageText(typeKey), problem), new FontIcon(Material2AL.ERROR_OUTLINE));
+        message.getStyleClass().add(Styles.DANGER);
+
+        Label hint = new Label(fill(I18N.getLanguageText(typeKey + "Hint"), problem), new FontIcon(Material2AL.LIGHTBULB));
+        hint.setWrapText(true);
+        hint.getStyleClass().add("retrieval-hint");
+
+        String details = I18N.getLanguageText("retrievalDetails") + " " + problem.getTechnicalDetails();
+        Label detailsLabel = new Label(details);
+        detailsLabel.setWrapText(true);
+        detailsLabel.getStyleClass().addAll(Styles.TEXT_MUTED, Styles.TEXT_SMALL);
+
+        Button retryButton = new Button(I18N.getLanguageText("retrievalRetry"), new FontIcon(Material2MZ.REFRESH));
+        retryButton.getStyleClass().add(Styles.ACCENT);
+        retryButton.setOnAction(event -> retry.run());
+
+        VBox vBox = new VBox(12, message, hint, detailsLabel, retryButton);
+        vBox.setMaxWidth(760);
+        vBox.setAlignment(Pos.TOP_LEFT);
+        VBox outer = new VBox(vBox);
+        outer.setAlignment(Pos.TOP_LEFT);
+        return outer;
+    }
+
+    /**
+     * fill in the placeholders of a retrieval error text
+     * @param text    the text with placeholders
+     * @param problem the problem
+     * @return the text
+     */
+    private static String fill(String text, RetrievalProblem problem){
+        String source = switch (problem.getSource().toUpperCase().replaceAll("[^A-Z]", "")) {
+            case "ARTDECOR" -> "ART-DECOR";
+            case "OPENEHR" -> "openEHR";
+            default -> problem.getSource().isEmpty() ? I18N.getLanguageText("retrievalTheServer") : problem.getSource();
+        };
+        String host = problem.getServerHost().isEmpty() ? source : problem.getServerHost();
+        return text.replace("{codebook}", problem.getCodebookName())
+                .replace("{source}", source)
+                .replace("{host}", host)
+                .replace("{status}", Integer.toString(problem.getHttpStatus()))
+                .replace("{timeout}", Integer.toString(icrfgenerator.settings.GlobalSettings.getCodebookReadTimeout() / 1000));
     }
 
     /**

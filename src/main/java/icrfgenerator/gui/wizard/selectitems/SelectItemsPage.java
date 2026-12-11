@@ -122,7 +122,7 @@ public class SelectItemsPage extends WizardStep {
         task.setOnSucceeded(event -> setSelectItemsContent());
         task.setOnFailed(event -> {
             logger.error("Retrieving the codebook items failed", task.getException());
-            setFailedLoadingContent();
+            setFailedLoadingContent(task.getException());
         });
         Thread thread = new Thread(task, "load-codebook-items");
         thread.setDaemon(true);
@@ -132,8 +132,8 @@ public class SelectItemsPage extends WizardStep {
     /**
      * sets the content for when loading failed
      */
-    private void setFailedLoadingContent(){
-        this.setContent(GUIUtils.createErrorPane(I18N.getLanguageText("pageSelectItemsErrorPane")));
+    private void setFailedLoadingContent(Throwable problem){
+        this.setContent(GUIUtils.createRetrievalErrorPane(problem, "pageSelectItemsErrorPane", this::buildPage));
         this.setHeaderText(I18N.getLanguageText("pageSelectItemsTitle")+" "+runSettings.getEDC().getEDCName()+" CRF");
         setBusy(false);
         checkMayProceed();

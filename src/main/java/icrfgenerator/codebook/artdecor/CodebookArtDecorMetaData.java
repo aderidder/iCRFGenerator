@@ -64,13 +64,8 @@ public class CodebookArtDecorMetaData extends CodebookMetaDataDefault {
             DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
             DocumentBuilder documentBuilder = documentBuilderFactory.newDocumentBuilder();
 
-            // open a url connection
-            URL url = RestCalls.toUrl(uri);
-            URLConnection urlConnection = url.openConnection();
-
-            // set the connection timeout as specified in the global settings
-            urlConnection.setConnectTimeout(GlobalSettings.getMetaDataConnectionTimeout());
-            urlConnection.setReadTimeout(GlobalSettings.getMetaDataReadTimeout());
+            // open a url connection, with the timeouts as specified in the global settings
+            URLConnection urlConnection = RestCalls.openConnection(uri, GlobalSettings.getMetaDataConnectionTimeout(), GlobalSettings.getMetaDataReadTimeout());
 
             // get a stream to read data from
             Document dom = documentBuilder.parse(urlConnection.getInputStream());
@@ -81,7 +76,8 @@ public class CodebookArtDecorMetaData extends CodebookMetaDataDefault {
             parseData(roottElement);
 
         } catch (Exception e) {
-            throw new RuntimeException("Exception occurred while attempting to retrieve which version are available for the codebook: " + e.getMessage());
+            // keep the cause, so the user can be told what went wrong
+            throw new RuntimeException("Exception occurred while attempting to retrieve which version are available for the codebook: " + e.getMessage(), e);
         }
     }
 

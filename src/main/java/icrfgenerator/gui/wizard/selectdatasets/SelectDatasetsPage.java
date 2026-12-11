@@ -100,7 +100,7 @@ public class SelectDatasetsPage extends WizardStep {
         task.setOnSucceeded(event -> setSelectCodebookVersionsContent());
         task.setOnFailed(event -> {
             logger.error("Retrieving the codebook versions failed", task.getException());
-            setFailedLoadingContent();
+            setFailedLoadingContent(task.getException());
         });
         Thread thread = new Thread(task, "load-codebook-metadata");
         thread.setDaemon(true);
@@ -110,8 +110,8 @@ public class SelectDatasetsPage extends WizardStep {
     /**
      * show a pane with an error message when loading fails due to e.g. a timeout
      */
-    private void setFailedLoadingContent(){
-        this.setContent(GUIUtils.createErrorPane(I18N.getLanguageText("pageSelectDatasetsErrorPane")));
+    private void setFailedLoadingContent(Throwable problem){
+        this.setContent(GUIUtils.createRetrievalErrorPane(problem, "pageSelectDatasetsErrorPane", this::buildPage));
         this.setHeaderText(I18N.getLanguageText("pageSelectDatasetsTitle"));
         setBusy(false);
         checkMayProceed();
