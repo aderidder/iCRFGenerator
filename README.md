@@ -26,7 +26,7 @@ New in 3.0 - major release:
   * Fixed missing answer options of ordinal items (e.g. the Glasgow Coma Scale responses)
   * Structural nodes in the tree are named after their role (Events, Data, State, Protocol) instead of NO_TEXT
 * ART-DECOR: the datasets a dataset refers to (e.g. ZIBs) are retrieved from the same source as the dataset itself, which avoids many unnecessary requests
-* Now runs on Java 25 and JavaFX 25; the Mac version also runs natively on Apple Silicon
+* Now runs on Java 25 and JavaFX 25; the packaging now also supports Apple Silicon
 * The distribution files are named iCRFGenerator-&lt;version&gt;_pc.zip and iCRFGenerator-&lt;version&gt;_mac.zip
 
 New in 2.2 - minor release:
@@ -125,8 +125,6 @@ the downloaded codebooks locally in the cache directory, so subsequent loading o
 Unpack the file and double-click on runme.bat
 
 ### Mac
-The Mac distribution is built for either Apple Silicon or Intel, depending on the Mac it was built on.
-
 First time: 
 Unpack the file and ***right-click*** the runme.command file and select ***open***
 
