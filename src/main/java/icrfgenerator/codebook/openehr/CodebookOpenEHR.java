@@ -530,10 +530,22 @@ public class CodebookOpenEHR extends CodebookDefault {
         codebookItemOpenEHR.setDataType("code");
         List<CAttributeTuple> attributeTupleList = ((CComplexObject) cObject).getAttributeTuples();
         for (CAttributeTuple cAttributeTuple:attributeTupleList){
-            // we'll grab the symbols (e.g. at11, at12, etc) and give these to the handleTerminologyCode
-            List<?> symbolList = cAttributeTuple.getMember("symbol").getChildren();
-            for(Object symbol : symbolList){
-                handleTerminologyCodes(curCodebookName, ((CTerminologyCode)symbol).getConstraint(), codebookItemOpenEHR);
+            // we'll grab the symbols (e.g. at11, at12, etc) and give these to the handleTerminologyCode.
+            // In archetypes converted from ADL 1.4 the values are only available in the tuple's rows
+            // ([value, symbol] = [1, at11], [2, at12], ...), not as children of the symbol member
+            int symbolIndex = cAttributeTuple.getMemberIndex("symbol");
+            if(symbolIndex >= 0 && !cAttributeTuple.getTuples().isEmpty()){
+                for(CPrimitiveTuple row : cAttributeTuple.getTuples()){
+                    if(symbolIndex < row.getMembers().size() && row.getMembers().get(symbolIndex) instanceof CTerminologyCode symbol){
+                        handleTerminologyCodes(curCodebookName, symbol.getConstraint(), codebookItemOpenEHR);
+                    }
+                }
+            }
+            else {
+                List<?> symbolList = cAttributeTuple.getMember("symbol").getChildren();
+                for(Object symbol : symbolList){
+                    handleTerminologyCodes(curCodebookName, ((CTerminologyCode)symbol).getConstraint(), codebookItemOpenEHR);
+                }
             }
         }
     }
