@@ -19,5 +19,5 @@
 # Arguments: 1 = JDK bin dir, 2 = JavaFX jmods dir, 3 = target dir, 4 = scripts dir
 # Stop if a command fails, so a missing runtime fails the build instead of producing a broken distribution
 set -e
-"$1/jlink" --module-path="$2" --add-modules=java.base,java.desktop,java.management,java.naming,java.rmi,java.scripting,java.sql,java.xml.crypto,javafx.media,javafx.web,jdk.javadoc,jdk.crypto.cryptoki --no-man-pages --compress 2 --no-header-files --strip-debug --output "$3/java-runtime"
+"$1/jlink" --module-path="$2" --add-modules=java.base,java.desktop,java.management,java.naming,java.rmi,java.scripting,java.sql,java.xml.crypto,javafx.media,javafx.web,jdk.javadoc,jdk.crypto.cryptoki --no-man-pages --compress=zip-6 --no-header-files --strip-debug --output "$3/java-runtime"
 cp "$4/runme.command" "$3"

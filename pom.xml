@@ -29,9 +29,11 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
-        <javafx.version>16</javafx.version>
+        <java.version>25</java.version>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
+        <javafx.version>25.0.5</javafx.version>
+        <atlantafx.version>3.0.0</atlantafx.version>
+        <ikonli.version>12.4.0</ikonli.version>
         <!-- direct download of the JavaFX jmods used to build the runtime (the old gluonhq.com/download/... pages no longer exist) -->
         <fx.download.url>https://download2.gluonhq.com/openjfx/${javafx.version}/openjfx-${javafx.version}_${fx.download.platform}_bin-jmods.zip</fx.download.url>
         <log4j.version>2.25.3</log4j.version>
@@ -73,7 +75,24 @@
         <dependency>
             <groupId>org.controlsfx</groupId>
             <artifactId>controlsfx</artifactId>
-            <version>11.1.2</version>
+            <version>11.2.7</version>
+        </dependency>
+        <!-- modern JavaFX theme (https://github.com/mkpaz/atlantafx) -->
+        <dependency>
+            <groupId>io.github.mkpaz</groupId>
+            <artifactId>atlantafx-base</artifactId>
+            <version>${atlantafx.version}</version>
+        </dependency>
+        <!-- icons (https://kordamp.org/ikonli/) -->
+        <dependency>
+            <groupId>org.kordamp.ikonli</groupId>
+            <artifactId>ikonli-javafx</artifactId>
+            <version>${ikonli.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.kordamp.ikonli</groupId>
+            <artifactId>ikonli-material2-pack</artifactId>
+            <version>${ikonli.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.poi</groupId>
@@ -210,7 +229,7 @@
             <properties>
                 <fx.mods.dir>${project.build.directory}/jmods/mac</fx.mods.dir>
                 <fx.sourcename>javafx-${javafx.version}-jmods-mac</fx.sourcename>
-                <fx.download.platform>osx-x64</fx.download.platform>
+                <!-- fx.download.platform is set by the platform-mac-aarch64 / platform-mac-x64 profiles -->
                 <scripts.dir>${basedir}/src/main/scripts</scripts.dir>
             </properties>
             <build>
@@ -324,6 +343,32 @@
                 </plugins>
             </build>
         </profile>
+        <profile>
+            <!-- Mac with Apple Silicon: use the arm64 JavaFX jmods (the JDK running Maven must be arm64 as well) -->
+            <id>platform-mac-aarch64</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                    <arch>aarch64</arch>
+                </os>
+            </activation>
+            <properties>
+                <fx.download.platform>osx-aarch64</fx.download.platform>
+            </properties>
+        </profile>
+        <profile>
+            <!-- Mac with an Intel processor -->
+            <id>platform-mac-x64</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                    <arch>x86_64</arch>
+                </os>
+            </activation>
+            <properties>
+                <fx.download.platform>osx-x64</fx.download.platform>
+            </properties>
+        </profile>
     </profiles>
 
     <build>
@@ -338,11 +383,19 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.8.0</version>
+                <version>3.14.0</version>
                 <configuration>
-                    <release>17</release>
-                    <source>17</source>
-                    <target>17</target>
+                    <release>${java.version}</release>
+                    <!--
+                    Since JDK 23 annotation processors no longer run by default. log4j's plugin processor is needed
+                    to register our own appender (TextAreaAppender), so enable annotation processing
+                    -->
+                    <proc>full</proc>
+                    <compilerArgs>
+                        <!-- options requested by log4j's GraalVM annotation processor -->
+                        <arg>-Alog4j.graalvm.groupId=${project.groupId}</arg>
+                        <arg>-Alog4j.graalvm.artifactId=${project.artifactId}</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
             <plugin>

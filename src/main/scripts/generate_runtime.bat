@@ -18,6 +18,6 @@ REM along with iCRFGenerator. If not, see <http://www.gnu.org/licenses/>
 REM Arguments: 1 = JDK bin dir, 2 = JavaFX jmods dir, 3 = target dir, 4 = scripts dir
 REM All paths are quoted, as they may contain spaces or characters such as ( and )
 @echo on
-"%~1\jlink" --module-path="%~2" --add-modules=java.base,java.desktop,java.management,java.naming,java.rmi,java.scripting,java.sql,java.xml.crypto,javafx.media,javafx.web,jdk.javadoc,jdk.crypto.cryptoki --no-man-pages --compress 2 --no-header-files --strip-debug --output "%~3\java-runtime"
+"%~1\jlink" --module-path="%~2" --add-modules=java.base,java.desktop,java.management,java.naming,java.rmi,java.scripting,java.sql,java.xml.crypto,javafx.media,javafx.web,jdk.javadoc,jdk.crypto.cryptoki --no-man-pages --compress=zip-6 --no-header-files --strip-debug --output "%~3\java-runtime"
 @if errorlevel 1 exit /b 1
 copy "%~4\runme.bat" "%~3"
