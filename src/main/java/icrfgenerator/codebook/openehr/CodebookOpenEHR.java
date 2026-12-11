@@ -75,7 +75,63 @@ public class CodebookOpenEHR extends CodebookDefault {
         String id = getUniqueId(curCodebookName, OpenEHRCodebookRepository.getItemID(cObject));
         String name = OpenEHRCodebookRepository.getItemText(curCodebookName, cObject, extendedLanguage);
         String description = OpenEHRCodebookRepository.getItemDescription(curCodebookName, cObject, extendedLanguage);
+        // structural nodes (e.g. HISTORY, ITEM_TREE) have no text in ADL2, or only a generic one (e.g. "Tree");
+        // name them after their role instead, so they are named consistently and can be told apart
+        if(name.equals("NO_TEXT") || isStructuralNode(cObject)){
+            String[] structureNameDescription = getStructureNameDescription(cObject);
+            name = structureNameDescription[0];
+            if(description.equals("NO_DESCRIPTION") || isStructuralNode(cObject)){
+                description = structureNameDescription[1];
+            }
+        }
         return addItem(new CodebookItemOpenEHR(id, name, description, NodeType.GROUPITEM), parentTreeNode);
+    }
+
+    /**
+     * whether a node only structures the data (a history of events or an item structure), without content of its own
+     * @param cObject the node
+     * @return true for HISTORY, ITEM_TREE, ITEM_LIST, ITEM_TABLE and ITEM_SINGLE
+     */
+    private static boolean isStructuralNode(CObject cObject){
+        return switch (cObject.getRmTypeName()) {
+            case "HISTORY", "ITEM_TREE", "ITEM_LIST", "ITEM_TABLE", "ITEM_SINGLE" -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * Returns a name and description for a structural node without a text of its own.
+     * In ADL 1.4 these nodes have generic, internal texts (e.g. HISTORY "Event Series", ITEM_TREE "Tree"), which are
+     * dropped when converting to ADL2. Their meaning is given by the attribute they belong to, e.g. an ITEM_TREE in
+     * "data" holds the measurement itself, in "state" the circumstances (e.g. position) and in "protocol" how it was
+     * measured (e.g. cuff size). Those are shown instead, so these groups can be told apart.
+     * @param cObject the structural node
+     * @return the name and the description
+     */
+    private static String[] getStructureNameDescription(CObject cObject){
+        if(cObject.getRmTypeName().equals("HISTORY")){
+            return i18nNameDescription("openehrStructureEvents");
+        }
+        String attributeName = cObject.getParent() instanceof CAttribute cAttribute ? cAttribute.getRmAttributeName() : "";
+        String key = switch (attributeName) {
+            case "data" -> "openehrStructureData";
+            case "state" -> "openehrStructureState";
+            case "protocol" -> "openehrStructureProtocol";
+            case "description" -> "openehrStructureDescription";
+            default -> null;
+        };
+        if(key != null){
+            return i18nNameDescription(key);
+        }
+        // fallback: the attribute's name, or else the (readable) type of the node, e.g. "Cluster"
+        String fallback = attributeName.isEmpty() ? cObject.getRmTypeName() : attributeName;
+        fallback = fallback.replace('_', ' ').toLowerCase();
+        fallback = Character.toUpperCase(fallback.charAt(0)) + fallback.substring(1);
+        return new String[]{fallback, ""};
+    }
+
+    private static String[] i18nNameDescription(String key){
+        return new String[]{icrfgenerator.gui.i18n.I18N.getLanguageText(key), icrfgenerator.gui.i18n.I18N.getLanguageText(key + "Info")};
     }
 
     /**
