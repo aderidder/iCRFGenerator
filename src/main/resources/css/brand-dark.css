@@ -1,0 +1,29 @@
+/*
+ * Health-RI colours (dark theme), layered on top of AtlantaFX' Primer Dark.
+ * The same palette as brand-light.css, with lighter blues for text on dark backgrounds.
+ */
+.root {
+    -color-accent-0: #000f37;
+    -color-accent-1: #0b2350;
+    -color-accent-2: #143368;
+    -color-accent-3: #183d76;
+    -color-accent-4: #1f5aa0;
+    -color-accent-5: #3a78bb;
+    -color-accent-6: #6a9bd1;
+    -color-accent-7: #9cc0e6;
+    -color-accent-8: #cbe0ff;
+    -color-accent-9: #e8f0f7;
+
+    -color-accent-fg: #8ab8ea;
+    -color-accent-emphasis: #2f6db3;
+    -color-accent-muted: rgba(58, 120, 187, 0.45);
+    -color-accent-subtle: rgba(50, 120, 193, 0.18);
+
+    -hri-header-bg: #000f37;
+    -hri-header-fg: #ffffff;
+    -hri-header-muted: #9cc0e6;
+    -hri-header-hover: rgba(255, 255, 255, 0.12);
+    -hri-amber: #f8af00;
+    -hri-amber-hover: #ffbe1a;
+    -hri-on-amber: #000f37;
+}

@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="iCRF Generator" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="icrfgenerator.CRFGenerator" />
+    <module name="iCRFGenerator" />
+    <!-- the same flags as runme.bat / runme.command; JavaFX is loaded from the classpath here, hence ALL-UNNAMED -->
+    <option name="VM_PARAMETERS" value="--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow --add-opens=java.base/java.net=ALL-UNNAMED -Dfile.encoding=UTF-8" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

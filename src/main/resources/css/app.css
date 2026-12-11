@@ -9,28 +9,62 @@
     -fx-background-color: -color-bg-subtle;
 }
 
+/* Health-RI style header: navy with an amber line (colours defined in brand-light.css / brand-dark.css) */
 .app-header {
     -fx-padding: 10 16 10 16;
-    -fx-background-color: -color-bg-default;
-    -fx-border-color: transparent transparent -color-border-default transparent;
-    -fx-border-width: 0 0 1 0;
+    -fx-background-color: -hri-amber, -hri-header-bg;
+    -fx-background-insets: 0, 0 0 3 0;
 }
 
 .app-title {
-    -fx-text-fill: -color-fg-default;
+    -fx-text-fill: -hri-header-fg;
+}
+
+.app-header .app-subtitle {
+    -fx-text-fill: -hri-header-muted;
+}
+
+.app-header .button.flat {
+    -color-button-bg-hover: -hri-header-hover;
+    -color-button-bg-pressed: -hri-header-hover;
+    -color-button-bg-focused: transparent;
+}
+
+.app-header .button.flat .ikonli-font-icon {
+    -fx-icon-color: -hri-header-fg;
 }
 
 .edc-badge {
-    -fx-padding: 4 10 4 10;
-    -fx-background-color: -color-accent-subtle;
+    -fx-padding: 4 12 4 10;
+    -fx-background-color: -hri-amber;
     -fx-background-radius: 999;
-    -fx-text-fill: -color-accent-fg;
+    -fx-text-fill: -hri-on-amber;
     -fx-font-weight: bold;
     -fx-graphic-text-gap: 6;
 }
 
 .edc-badge .ikonli-font-icon {
-    -fx-icon-color: -color-accent-fg;
+    -fx-icon-color: -hri-on-amber;
+}
+
+/* call to action (Generate CRF(s)): Health-RI amber */
+.button.cta {
+    -color-button-bg: -hri-amber;
+    -color-button-fg: -hri-on-amber;
+    -color-button-border: -hri-amber;
+    -color-button-bg-hover: -hri-amber-hover;
+    -color-button-fg-hover: -hri-on-amber;
+    -color-button-border-hover: -hri-amber-hover;
+    -color-button-bg-focused: -hri-amber;
+    -color-button-fg-focused: -hri-on-amber;
+    -color-button-border-focused: -color-accent-emphasis;
+    -color-button-bg-pressed: -hri-amber;
+    -color-button-fg-pressed: -hri-on-amber;
+    -fx-font-weight: bold;
+}
+
+.button.cta .ikonli-font-icon {
+    -fx-icon-color: -hri-on-amber;
 }
 
 /* ---------------------------------------------------------------- step sidebar */
@@ -117,12 +151,12 @@
 }
 
 .step-item:current .step-badge {
-    -fx-background-color: -color-accent-emphasis;
-    -fx-border-color: -color-accent-emphasis;
+    -fx-background-color: -hri-amber;
+    -fx-border-color: -hri-amber;
 }
 
 .step-item:current .step-number {
-    -fx-text-fill: -color-fg-emphasis;
+    -fx-text-fill: -hri-on-amber;
 }
 
 .step-item:current .step-icon {
@@ -135,8 +169,8 @@
 }
 
 .step-item:done .step-badge {
-    -fx-background-color: -color-success-emphasis;
-    -fx-border-color: -color-success-emphasis;
+    -fx-background-color: -color-accent-emphasis;
+    -fx-border-color: -color-accent-emphasis;
 }
 
 .step-item:done .step-number {

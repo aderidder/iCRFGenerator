@@ -8,6 +8,8 @@ import org.apache.logging.log4j.Logger;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.channels.Channels;
@@ -57,7 +59,7 @@ public class RestCalls {
         logger.log(Level.INFO, "Retrieving a codebook using "+uri);
 
         // open a url connection
-        URL url = new URL(uri);
+        URL url = toUrl(uri);
         URLConnection urlConnection = url.openConnection();
 
         // set the connection timeout as specified in the global settings
@@ -85,9 +87,24 @@ public class RestCalls {
      * @throws IOException issue with the call
      */
     public static String generalCall(String uri) throws IOException {
-        try (Scanner scanner = new Scanner(new URL(uri).openStream(), StandardCharsets.UTF_8)){
+        try (Scanner scanner = new Scanner(toUrl(uri).openStream(), StandardCharsets.UTF_8)){
             scanner.useDelimiter("\\A");
             return scanner.hasNext() ? scanner.next() : "";
+        }
+    }
+
+    /**
+     * converts a String to a URL. Replaces the deprecated new URL(String), which also accepted e.g. spaces;
+     * these are encoded here
+     * @param uri the uri
+     * @return the url
+     * @throws IOException if the uri is not a valid url
+     */
+    public static URL toUrl(String uri) throws IOException {
+        try {
+            return URI.create(uri.replace(" ", "%20")).toURL();
+        } catch (IllegalArgumentException e) {
+            throw new MalformedURLException("Invalid URL: " + uri + " (" + e.getMessage() + ")");
         }
     }
 }

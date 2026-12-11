@@ -36,6 +36,7 @@ import javafx.scene.control.*;
 import java.util.*;
 
 public class SelectItemsPage extends WizardStep {
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger(SelectItemsPage.class.getName());
     private static final CodebookManager codebookManager = CodebookManager.getInstance();
     private static RunSettings runSettings;
 
@@ -119,7 +120,10 @@ public class SelectItemsPage extends WizardStep {
             }
         };
         task.setOnSucceeded(event -> setSelectItemsContent());
-        task.setOnFailed(event -> setFailedLoadingContent());
+        task.setOnFailed(event -> {
+            logger.error("Retrieving the codebook items failed", task.getException());
+            setFailedLoadingContent();
+        });
         Thread thread = new Thread(task, "load-codebook-items");
         thread.setDaemon(true);
         thread.start();
@@ -130,6 +134,7 @@ public class SelectItemsPage extends WizardStep {
      */
     private void setFailedLoadingContent(){
         this.setContent(GUIUtils.createErrorPane(I18N.getLanguageText("pageSelectItemsErrorPane")));
+        this.setHeaderText(I18N.getLanguageText("pageSelectItemsTitle")+" "+runSettings.getEDC().getEDCName()+" CRF");
         setBusy(false);
         checkMayProceed();
     }

@@ -25,9 +25,13 @@ import icrfgenerator.resourcemanagement.ResourceManager;
 import javafx.application.Application;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.scene.Scene;
 import javafx.scene.control.Dialog;
 import javafx.stage.Window;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.prefs.Preferences;
 
 /**
@@ -38,6 +42,8 @@ public final class UiTheme {
     private static final String PREF_DARK = "darkTheme";
     private static final Preferences preferences = Preferences.userNodeForPackage(UiTheme.class);
     private static final BooleanProperty dark = new SimpleBooleanProperty(false);
+    // the stylesheet lists of all styled scenes and dialogs (weak, so closed dialogs can be garbage collected)
+    private static final List<WeakReference<List<String>>> styledStylesheets = new ArrayList<>();
     private static Window mainWindow;
 
     private UiTheme(){
@@ -61,8 +67,17 @@ public final class UiTheme {
      * @param darkTheme true for the dark theme
      */
     public static void setDark(boolean darkTheme){
+        String oldBrandStylesheet = brandStylesheet();
         dark.set(darkTheme);
         Application.setUserAgentStylesheet(darkTheme ? new PrimerDark().getUserAgentStylesheet() : new PrimerLight().getUserAgentStylesheet());
+        // swap the Health-RI colours (light/dark) in all styled scenes and dialogs
+        styledStylesheets.removeIf(reference -> reference.get() == null);
+        for(WeakReference<List<String>> reference : styledStylesheets){
+            List<String> stylesheets = reference.get();
+            if(stylesheets != null) {
+                stylesheets.replaceAll(stylesheet -> stylesheet.equals(oldBrandStylesheet) ? brandStylesheet() : stylesheet);
+            }
+        }
         try {
             preferences.putBoolean(PREF_DARK, darkTheme);
         } catch (Exception ignored) {
@@ -82,6 +97,31 @@ public final class UiTheme {
         return ResourceManager.getResourceStyleSheet("app.css");
     }
 
+    /**
+     * the url of the stylesheet with the Health-RI colours for the current (light or dark) theme
+     * @return the stylesheet url
+     */
+    public static String brandStylesheet(){
+        return ResourceManager.getResourceStyleSheet(dark.get() ? "brand-dark.css" : "brand-light.css");
+    }
+
+    /**
+     * add the application's stylesheets (Health-RI colours and app.css) to a list of stylesheets
+     * @param stylesheets the stylesheets of a scene or a dialog pane
+     */
+    private static void addStylesheets(List<String> stylesheets){
+        stylesheets.addAll(List.of(brandStylesheet(), appStylesheet()));
+        styledStylesheets.add(new WeakReference<>(stylesheets));
+    }
+
+    /**
+     * give a scene the application's look
+     * @param scene the scene
+     */
+    static void styleScene(Scene scene){
+        addStylesheets(scene.getStylesheets());
+    }
+
     static void setMainWindow(Window window){
         mainWindow = window;
     }
@@ -91,7 +131,7 @@ public final class UiTheme {
      * @param dialog the dialog
      */
     public static void styleDialog(Dialog<?> dialog){
-        dialog.getDialogPane().getStylesheets().add(appStylesheet());
+        addStylesheets(dialog.getDialogPane().getStylesheets());
         dialog.getDialogPane().getStyleClass().add("app-dialog");
         if(mainWindow != null && dialog.getOwner() == null){
             dialog.initOwner(mainWindow);

@@ -21,6 +21,7 @@ package icrfgenerator.codebook.artdecor;
 
 import icrfgenerator.codebook.CodebookMetaDataDefault;
 import icrfgenerator.settings.GlobalSettings;
+import icrfgenerator.utils.RestCalls;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -64,7 +65,7 @@ public class CodebookArtDecorMetaData extends CodebookMetaDataDefault {
             DocumentBuilder documentBuilder = documentBuilderFactory.newDocumentBuilder();
 
             // open a url connection
-            URL url = new URL(uri);
+            URL url = RestCalls.toUrl(uri);
             URLConnection urlConnection = url.openConnection();
 
             // set the connection timeout as specified in the global settings

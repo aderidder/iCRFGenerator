@@ -392,6 +392,8 @@
                     -->
                     <proc>full</proc>
                     <compilerArgs>
+                        <!-- report the use of deprecated APIs -->
+                        <arg>-Xlint:deprecation</arg>
                         <!-- options requested by log4j's GraalVM annotation processor -->
                         <arg>-Alog4j.graalvm.groupId=${project.groupId}</arg>
                         <arg>-Alog4j.graalvm.artifactId=${project.artifactId}</arg>

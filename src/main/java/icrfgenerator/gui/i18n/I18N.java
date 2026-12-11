@@ -63,7 +63,7 @@ public class I18N {
      * @param countryCode code for the country
      */
     public static void setLocale(String countryCode){
-        Locale.setDefault(new Locale(countryCode));
+        Locale.setDefault(Locale.of(countryCode));
         initBundle();
     }
 }

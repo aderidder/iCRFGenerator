@@ -122,14 +122,14 @@ public class AppShell {
         double height = Math.min(920, Math.max(600, screen.getHeight() * 0.85));
 
         Scene scene = new Scene(buildUi(), width, height);
-        scene.getStylesheets().add(UiTheme.appStylesheet());
+        UiTheme.styleScene(scene);
         compact.bind(scene.widthProperty().lessThan(COMPACT_WIDTH));
 
         stage.setScene(scene);
         stage.setMinWidth(960);
         stage.setMinHeight(600);
         stage.setTitle(I18N.getLanguageText("mainPageTitle"));
-        stage.getIcons().add(ResourceManager.getResourceImage("icon.png"));
+        stage.getIcons().add(ResourceManager.getResourceImage("rib_new.png"));
         stage.show();
     }
 
@@ -192,15 +192,21 @@ public class AppShell {
      * ---------------------------------------------------------------------------------------------------------- */
 
     private Node createHeader(){
-        ImageView logo = new ImageView(ResourceManager.getResourceImage("icon.png"));
-        logo.setFitHeight(34);
+        // the Registry in a Box logo (navy, amber and white: the Health-RI colours), with rounded corners
+        ImageView logo = new ImageView(ResourceManager.getResourceImage("rib_new.png"));
+        logo.setFitHeight(42);
+        logo.setFitWidth(42);
         logo.setPreserveRatio(true);
         logo.setSmooth(true);
+        javafx.scene.shape.Rectangle logoClip = new javafx.scene.shape.Rectangle(42, 42);
+        logoClip.setArcWidth(10);
+        logoClip.setArcHeight(10);
+        logo.setClip(logoClip);
 
         Label title = new Label(I18N.getLanguageText("shellTitle"));
         title.getStyleClass().addAll(Styles.TITLE_3, "app-title");
         Label subtitle = new Label(I18N.getLanguageText("mainPageTitle"));
-        subtitle.getStyleClass().add(Styles.TEXT_MUTED);
+        subtitle.getStyleClass().add("app-subtitle");
         VBox titles = new VBox(0, title, subtitle);
         titles.setAlignment(Pos.CENTER_LEFT);
 
@@ -344,7 +350,7 @@ public class AppShell {
         nextButton.setOnAction(event -> goTo(currentIndex.get() + 1));
 
         generateButton = new Button(I18N.getLanguageText("shellGenerate"), new FontIcon(Material2MZ.SAVE_ALT));
-        generateButton.getStyleClass().add(Styles.SUCCESS);
+        generateButton.getStyleClass().add("cta");
         generateButton.setDefaultButton(false);
         generateButton.setOnAction(event -> generate());
 

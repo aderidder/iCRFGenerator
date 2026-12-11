@@ -1,0 +1,32 @@
+/*
+ * Health-RI colours (light theme), layered on top of AtlantaFX' Primer Light.
+ * Based on the colours used on health-ri.nl and fairmetroline.org:
+ *   navy #183d76 / #143368, dark navy #000f37, blue #004c93, amber #f8af00, light blue #cbe0ff / #e8f0f7
+ */
+.root {
+    /* accent scale used by AtlantaFX controls (buttons, checkboxes, focus, selection) */
+    -color-accent-0: #e8f0f7;
+    -color-accent-1: #cbe0ff;
+    -color-accent-2: #9cc0e6;
+    -color-accent-3: #6a9bd1;
+    -color-accent-4: #3a78bb;
+    -color-accent-5: #004c93;
+    -color-accent-6: #003f7a;
+    -color-accent-7: #183d76;
+    -color-accent-8: #143368;
+    -color-accent-9: #000f37;
+
+    -color-accent-fg: #004c93;
+    -color-accent-emphasis: #004c93;
+    -color-accent-muted: rgba(0, 76, 147, 0.35);
+    -color-accent-subtle: #e8f0f7;
+
+    /* Health-RI specific colours, used in app.css */
+    -hri-header-bg: #183d76;
+    -hri-header-fg: #ffffff;
+    -hri-header-muted: #cbe0ff;
+    -hri-header-hover: rgba(255, 255, 255, 0.14);
+    -hri-amber: #f8af00;
+    -hri-amber-hover: #ffbe1a;
+    -hri-on-amber: #000f37;
+}
