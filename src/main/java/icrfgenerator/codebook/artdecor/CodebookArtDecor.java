@@ -73,6 +73,9 @@ public class CodebookArtDecor extends CodebookDefault {
     private final Map<String, Map<String, Element>> conceptIndexCache = new HashMap<>();
     // document -> its codesystems ([id, name]), see addCodeSystem
     private final Map<Document, List<String[]>> codeSystemsPerDocument = new IdentityHashMap<>();
+    // whether the last dataset was retrieved from the project's release, and whether references should be (see constructor)
+    private boolean lastRetrievedFromRelease = true;
+    private boolean useReleaseForReferences = true;
 
     /**
      * Codebook constructor
@@ -83,8 +86,11 @@ public class CodebookArtDecor extends CodebookDefault {
     public CodebookArtDecor(String datasetId, String extendedLanguage, String codebookName){
         super(datasetId, extendedLanguage, codebookName);
         String effectiveDate = CodebookManager.getInstance().getDatasetEffectiveDateOriginalString(codebookName,datasetId);
-        // Get the XML file and create a codebook for it
-        File xmlFile = getArtDecorCodebookFile(codebookName, datasetId, extendedLanguage, effectiveDate);
+        // Get the XML file and create a codebook for it. If the dataset is not part of the project's latest release
+        // (e.g. an older version of the dataset), the datasets it references are retrieved from the live version too,
+        // so everything comes from the same source and no requests are made that are bound to fail
+        File xmlFile = getArtDecorCodebookFile(codebookName, datasetId, extendedLanguage, effectiveDate, true);
+        useReleaseForReferences = lastRetrievedFromRelease;
         Element rootElement = getRootElement(xmlFile);
         createBook(rootElement, root);
     }
@@ -102,37 +108,75 @@ public class CodebookArtDecor extends CodebookDefault {
      * @param datasetId        id of the dataset, e.g. 2.16.840.1.113883.2.4.3.11.60.42.1.1
      * @param extendedLanguage language of interest of the dataset, e.g. nl-NL
      * @param effectiveDate    the original string representation of the dataset's effectiveDate
+     * @param tryRelease       whether to try the project's latest release first
      * @return the dataset file
      */
-    private static File getArtDecorCodebookFile(String codebookName, String datasetId, String extendedLanguage, String effectiveDate){
+    private File getArtDecorCodebookFile(String codebookName, String datasetId, String extendedLanguage, String effectiveDate, boolean tryRelease){
         File file = new File(GlobalSettings.getCacheDir()+File.separator+datasetId+extendedLanguage+".xml");
+        // a cached file: where it came from is unknown, so the references keep using the release (if any)
+        lastRetrievedFromRelease = true;
         if(file.exists()){
             return file;
         }
 
-        List<String> uris = new ArrayList<>();
         String apiServer = GlobalSettings.getArtDecorApiServer(codebookName);
-        if(apiServer != null){
-            String extractUri = apiServer+"dataset/"+datasetId+"/"+encode(effectiveDate)+"/$extract?language="+encode(extendedLanguage)+"&format=xml";
-            String releaseDate = CodebookManager.getInstance().getLatestReleaseDate(codebookName);
-            if(releaseDate != null){
-                uris.add(extractUri+"&project="+encode(GlobalSettings.getCodebookPrefix(codebookName))+"&release="+encode(releaseDate));
-            }
-            uris.add(extractUri);
-        }
-        else{
-            uris.add(GlobalSettings.getServer(codebookName)+"RetrieveDataSet?id="+datasetId+"&language="+extendedLanguage+"&format=xml&effectiveDate="+effectiveDate);
+        if(apiServer == null){
+            // servers without a known ART-DECOR 3 API: the ART-DECOR 2 service
+            lastRetrievedFromRelease = false;
+            String uri = GlobalSettings.getServer(codebookName)+"RetrieveDataSet?id="+datasetId+"&language="+extendedLanguage+"&format=xml&effectiveDate="+effectiveDate;
+            return downloadOrThrow(uri, file);
         }
 
-        Exception lastProblem = null;
-        for(String uri : uris){
-            lastProblem = tryDownload(uri, file);
-            if(lastProblem == null){
+        String extractUri = apiServer+"dataset/"+datasetId+"/"+encode(effectiveDate)+"/$extract?language="+encode(extendedLanguage)+"&format=xml";
+        String releaseDate = CodebookManager.getInstance().getLatestReleaseDate(codebookName);
+        if(tryRelease && releaseDate != null){
+            String releaseUri = extractUri+"&project="+encode(GlobalSettings.getCodebookPrefix(codebookName))+"&release="+encode(releaseDate);
+            Exception problem = tryDownload(releaseUri, file);
+            if(problem == null){
                 return file;
             }
+            if(isNotFound(problem)){
+                // expected for e.g. an older version of a dataset, which is not part of the latest release
+                logger.log(Level.INFO, "Dataset {} (version {}) is not part of release {}; using the current version", datasetId, effectiveDate, releaseDate);
+            }
+            else {
+                logger.log(Level.WARN, "Could not retrieve dataset {} from release {}: {}; using the current version", datasetId, releaseDate, problem.getMessage());
+            }
         }
-        // report the problem of the last attempt (the live version), which tells the user what went wrong
-        throw new RuntimeException("The dataset could not be retrieved from ART-DECOR: " + lastProblem.getMessage(), lastProblem);
+        lastRetrievedFromRelease = false;
+        return downloadOrThrow(extractUri, file);
+    }
+
+    /**
+     * download a dataset; if that fails, throw an exception which tells what went wrong
+     * @param uri  where to download the dataset
+     * @param file where to store the dataset
+     * @return the file
+     */
+    private static File downloadOrThrow(String uri, File file){
+        Exception problem = tryDownload(uri, file);
+        if(problem != null){
+            logger.log(Level.WARN, "Could not retrieve a dataset using {}: {}", uri, problem.getMessage());
+            throw new RuntimeException("The dataset could not be retrieved from ART-DECOR: " + problem.getMessage(), problem);
+        }
+        return file;
+    }
+
+    /**
+     * whether the problem is an HTTP 404 (not found)
+     * @param problem the problem
+     * @return true if the server answered 404
+     */
+    private static boolean isNotFound(Throwable problem){
+        for(Throwable t = problem; t != null; t = t.getCause()){
+            if(t instanceof icrfgenerator.utils.HttpStatusException e && e.getStatusCode() == 404){
+                return true;
+            }
+            if(t.getCause() == t){
+                break;
+            }
+        }
+        return false;
     }
 
     /**
@@ -149,10 +193,8 @@ public class CodebookArtDecor extends CodebookDefault {
             if(file.exists() && getRootElement(file).getTagName().equals("dataset")){
                 return null;
             }
-            logger.log(Level.WARN, "No dataset returned by {}", uri);
             problem = new java.io.IOException("ART-DECOR did not return a dataset for " + uri);
         } catch (Exception e){
-            logger.log(Level.WARN, "Could not retrieve a dataset using {}: {}", uri, e.getMessage());
             problem = e;
         }
         if(file.exists() && !file.delete()){
@@ -311,7 +353,7 @@ public class CodebookArtDecor extends CodebookDefault {
         }
 
         // get the xml file for the referred dataset and look up the referred concept
-        File xmlFile = getArtDecorCodebookFile(codebookName, datasetId, extendedLanguage, datasetEffectiveDate);
+        File xmlFile = getArtDecorCodebookFile(codebookName, datasetId, extendedLanguage, datasetEffectiveDate, useReleaseForReferences);
         return getConceptIndex(xmlFile).get(ref);
     }
 
