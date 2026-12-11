@@ -502,6 +502,10 @@ public class AppShell {
             generating.set(false);
             logger.log(Level.INFO, I18N.getLanguageText("mainDone"));
             setStatus(I18N.getLanguageText("shellSaved") + " " + file.getName(), Styles.SUCCESS);
+            // show where the CRF was saved, with buttons to open the folder or to start a new CRF
+            if(currentStep instanceof SummaryPage summaryPage){
+                summaryPage.showGenerated(file, this::startOver);
+            }
         });
         task.setOnFailed(event -> {
             generating.set(false);
@@ -514,6 +518,14 @@ public class AppShell {
         Thread thread = new Thread(task, "crf-generation");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /**
+     * start a new CRF: back to the first step with nothing selected. Codebooks that were already retrieved are kept
+     * in memory and in the cache, so they load quickly when used again
+     */
+    void startOver(){
+        stage.getScene().setRoot(buildUi());
     }
 
     private void setStatus(String text, String styleClass){
