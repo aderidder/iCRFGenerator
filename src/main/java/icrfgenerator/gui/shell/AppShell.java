@@ -192,16 +192,10 @@ public class AppShell {
      * ---------------------------------------------------------------------------------------------------------- */
 
     private Node createHeader(){
-        // the Registry in a Box logo (navy, amber and white: the Health-RI colours), with rounded corners
-        ImageView logo = new ImageView(ResourceManager.getResourceImage("rib_new.png"));
-        logo.setFitHeight(42);
-        logo.setFitWidth(42);
-        logo.setPreserveRatio(true);
-        logo.setSmooth(true);
-        javafx.scene.shape.Rectangle logoClip = new javafx.scene.shape.Rectangle(42, 42);
-        logoClip.setArcWidth(10);
-        logoClip.setArcHeight(10);
-        logo.setClip(logoClip);
+        // the Registry in a Box logo (vector symbol + name) and a divider between the logo and the title
+        RibLogo logo = new RibLogo(34);
+        Region divider = new Region();
+        divider.getStyleClass().add("header-divider");
 
         Label title = new Label(I18N.getLanguageText("shellTitle"));
         title.getStyleClass().addAll(Styles.TITLE_3, "app-title");
@@ -230,7 +224,7 @@ public class AppShell {
         Button aboutButton = iconButton(Material2AL.INFO, I18N.getLanguageText("mainAboutLink"));
         aboutButton.setOnAction(event -> AboutWindow.showAbout());
 
-        HBox header = new HBox(12, logo, titles, new Spacer(), edcBadge, themeButton, settingsButton, helpButton, aboutButton);
+        HBox header = new HBox(14, logo, divider, titles, new Spacer(), edcBadge, themeButton, settingsButton, helpButton, aboutButton);
         header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("app-header");
         return header;

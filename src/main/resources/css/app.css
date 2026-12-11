@@ -24,6 +24,27 @@
     -fx-text-fill: -hri-header-muted;
 }
 
+/* Registry in a Box logo (see RibLogo / images/rib_logo.svg) */
+.rib-logo-shape {
+    -fx-stroke: -hri-amber;
+    -fx-fill: transparent;
+}
+
+.rib-logo-text {
+    -fx-text-fill: -hri-header-fg;
+    -fx-font-weight: bold;
+    -fx-font-size: 0.8em;
+}
+
+.header-divider {
+    -fx-min-width: 1;
+    -fx-max-width: 1;
+    -fx-pref-height: 32;
+    -fx-max-height: 32;
+    -fx-background-color: -hri-header-muted;
+    -fx-opacity: 0.45;
+}
+
 .app-header .button.flat {
     -color-button-bg-hover: -hri-header-hover;
     -color-button-bg-pressed: -hri-header-hover;

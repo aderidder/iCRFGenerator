@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Registry in a Box symbol: a vector version of the box in rib_new.png, on a transparent background.
+     The same paths are used by icrfgenerator.gui.shell.RibLogo. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="360 184 422 430" width="422" height="430">
+  <g fill="none" stroke="#f8af00" stroke-width="24" stroke-linejoin="miter" stroke-linecap="butt">
+    <!-- document with folded corner (its bottom is hidden in the box) -->
+    <path d="M477,329 V208 H607 L666,268 V329"/>
+    <path d="M603,208 V269 H666"/>
+    <!-- box -->
+    <path d="M441,329 H702 V590 H441 Z"/>
+    <!-- flaps -->
+    <path d="M441,329 L383,416"/>
+    <path d="M702,329 L760,416"/>
+  </g>
+  <!-- handle (a thinner line than the rest) -->
+  <rect x="513" y="391" width="118" height="40" rx="20" ry="20" fill="none" stroke="#f8af00" stroke-width="16"/>
+</svg>
