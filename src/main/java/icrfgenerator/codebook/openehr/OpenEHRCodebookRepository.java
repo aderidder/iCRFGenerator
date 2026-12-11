@@ -1,13 +1,17 @@
 package icrfgenerator.codebook.openehr;
 
+import com.nedap.archie.adl14.ADL14ConversionConfiguration;
+import com.nedap.archie.adl14.ADL14Converter;
+import com.nedap.archie.adl14.ADL14Parser;
+import com.nedap.archie.adl14.ADL2ConversionResult;
 import com.nedap.archie.adlparser.ADLParseException;
-import com.nedap.archie.adlparser.ADLParser;
 import com.nedap.archie.aom.*;
 import com.nedap.archie.aom.terminology.ArchetypeTerm;
 import com.nedap.archie.aom.terminology.ArchetypeTerminology;
 import com.nedap.archie.aom.terminology.ValueSet;
 import com.nedap.archie.archetypevalidator.ValidationResult;
 import com.nedap.archie.flattener.InMemoryFullArchetypeRepository;
+import com.nedap.archie.rminfo.MetaModelProvider;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.openehr.referencemodels.BuiltinReferenceModels;
@@ -54,7 +58,7 @@ public class OpenEHRCodebookRepository {
 //        String uri = GlobalSettings.getServer(codebookName)+"retrieveArchetype?cid-archetype="+GlobalSettings.getCodebookPrefix(codebookName)+"&format=ADL2";
         String uri = getCodebookURI(GlobalSettings.getServer(codebookName), GlobalSettings.getCodebookPrefix(codebookName));
         String dir = GlobalSettings.getCacheDir()+ File.separator;
-        String fileName = dir+codebookName+".adls";
+        String fileName = dir+codebookName+".adl";
         return RestCalls.getFile(uri, fileName);
     }
 
@@ -84,7 +88,7 @@ public class OpenEHRCodebookRepository {
     private static File getRefFile(String parentCodebook, String refCodebookName, String refCodebookId){
         String uri = getCodebookURI(GlobalSettings.getServer(parentCodebook), refCodebookId);
         String dir = GlobalSettings.getCacheDir()+ File.separator;
-        String fileName = dir+refCodebookName+".adls";
+        String fileName = dir+refCodebookName+".adl";
         return RestCalls.getFile(uri, fileName);
     }
 
@@ -96,7 +100,9 @@ public class OpenEHRCodebookRepository {
      * @return uri to download the codebook
      */
     private static String getCodebookURI(String codebookServer, String codebookId){
-        return codebookServer+"retrieveArchetype?cid-archetype="+codebookId+"&format=ADL2";
+        // CKM's ADL2 export is now ADL 2.4 (at-codes as node ids), which Archie cannot parse.
+        // Retrieve ADL 1.4 instead and let Archie convert it to ADL2 (see parseFile)
+        return codebookServer+"retrieveArchetype?cid-archetype="+codebookId+"&format=ADL";
     }
 
     /**
@@ -107,9 +113,19 @@ public class OpenEHRCodebookRepository {
      * @throws ADLParseException issue with the file
      */
     private static void parseFile(String codebookName, File file) throws IOException, ADLParseException {
-        ADLParser parser = new ADLParser();
+        MetaModelProvider metaModelProvider = BuiltinReferenceModels.getMetaModelProvider();
+        ADL14ConversionConfiguration conversionConfiguration = new ADL14ConversionConfiguration();
         try (InputStream stream = new FileInputStream(file)) {
-            Archetype archetype = parser.parse(stream);
+            // parse the ADL 1.4 archetype and convert it to ADL2
+            Archetype adl14Archetype = new ADL14Parser(metaModelProvider).parse(stream, conversionConfiguration);
+            ADL14Converter converter = new ADL14Converter(metaModelProvider, conversionConfiguration);
+            converter.setExistingRepository(repository);
+            ADL2ConversionResult conversionResult = converter.convert(List.of(adl14Archetype)).getConversionResults().get(0);
+            if(conversionResult.getException()!=null || conversionResult.getArchetype()==null){
+                logger.error("There was an issue converting the codebook from ADL 1.4 to ADL2. CodebookName = "+codebookName, conversionResult.getException());
+                return;
+            }
+            Archetype archetype = conversionResult.getArchetype();
 
             repository.addArchetype(archetype);
 
@@ -118,7 +134,7 @@ public class OpenEHRCodebookRepository {
             // or we can temporarily write err to null, but that's kinda dubious.
             PrintStream printStream = System.err;
             System.setErr(System.out);
-            repository.compile(BuiltinReferenceModels.getMetaModels());
+            repository.compile(BuiltinReferenceModels.getMetaModelProvider());
             System.setErr(printStream);
 
             for(ValidationResult result:repository.getAllValidationResults()) {

@@ -476,7 +476,16 @@ public class CodebookOpenEHR extends CodebookDefault {
         //      }
         //  }
         //  TBD: how can we present this? Maybe add some form of dropdown for pre-selects? But this is pretty situational
-        COrdered<?> child = (COrdered<?>)  cAttribute.getChildren().get(0);
+        //  For now, buildDVQUANTITYChild uses the first tuple (see handleQuantityTuples)
+        handleInterval((COrdered<?>) cAttribute.getChildren().get(0), codebookItemOpenEHR);
+    }
+
+    /**
+     * Sets the min and max based on whether the interval is upper/lower bounded
+     * @param child               the ordered constraint (e.g. CReal, CInteger)
+     * @param codebookItemOpenEHR codebookItem to which to add these details
+     */
+    private void handleInterval(COrdered<?> child, CodebookItemOpenEHR codebookItemOpenEHR){
         Interval<?> interval = child.getConstraint().get(0);
         if(!interval.isLowerUnbounded()) {
             String value = interval.getLower().toString();
@@ -524,7 +533,7 @@ public class CodebookOpenEHR extends CodebookDefault {
             // we'll grab the symbols (e.g. at11, at12, etc) and give these to the handleTerminologyCode
             List<?> symbolList = cAttributeTuple.getMember("symbol").getChildren();
             for(Object symbol : symbolList){
-                handleTerminologyCodes(curCodebookName, ((CTerminologyCode)symbol).getConstraint().get(0), codebookItemOpenEHR);
+                handleTerminologyCodes(curCodebookName, ((CTerminologyCode)symbol).getConstraint(), codebookItemOpenEHR);
             }
         }
     }
@@ -544,7 +553,7 @@ public class CodebookOpenEHR extends CodebookDefault {
         List<CAttribute> cAttributeList = cObject.getAttributes();
         for (CAttribute cAttribute : cAttributeList) {
             for(CObject child:cAttribute.getChildren()) {
-                String terminologyKey = ((CTerminologyCode)child).getConstraint().get(0);
+                String terminologyKey = ((CTerminologyCode)child).getConstraint();
                 handleTerminologyCodes(curCodebookName, terminologyKey, codebookItemOpenEHR);
             }
         }
@@ -662,6 +671,11 @@ public class CodebookOpenEHR extends CodebookDefault {
         codebookItemOpenEHR.setDataType("quantity");
         List<CAttribute> cAttributeList = cObject.getAttributes();
         for(CAttribute cAttribute:cAttributeList){
+            // attributes that are part of a tuple (e.g. [magnitude, units, precision]) have no children of their own;
+            // these are handled by handleQuantityTuples
+            if(cAttribute.getChildren().isEmpty()){
+                continue;
+            }
             switch (cAttribute.getRmAttributeName()){
                 case "property" ->  handleProperty(cAttribute, codebookItemOpenEHR, curCodebookName);
                 case "magnitude" ->  handleInterval(cAttribute, codebookItemOpenEHR);
@@ -669,6 +683,55 @@ public class CodebookOpenEHR extends CodebookDefault {
                 case "precision" ->  handlePrecision(cAttribute, codebookItemOpenEHR);
                 default -> System.err.println("TODO Quantity attribute: "+cAttribute.getRmAttributeName());
             }
+        }
+        if(cObject instanceof CComplexObject cComplexObject){
+            handleQuantityTuples(cComplexObject, codebookItemOpenEHR);
+        }
+    }
+
+    /**
+     * Handle a DV_QUANTITY which offers multiple options as a tuple, e.g. Anatomical location (relative) - Distance from landmark
+     *  DV_QUANTITY[id9005] matches {
+     *      property matches {[at9001]}    -- Length
+     *      [magnitude, units, precision] matches {
+     *          [{|>=0.0|}, {"cm"}, {1}],
+     *          [{|>=0.0|}, {"[in_i]"}, {1}],
+     *          [{|>=0.0|}, {"mm"}, {1}]
+     *      }
+     *  }
+     * Only one option can be used for the item, so the first one is used. If there are more options, the units
+     * of all options are added to the description.
+     * @param cComplexObject      object with the details
+     * @param codebookItemOpenEHR item to which to add the details
+     */
+    private void handleQuantityTuples(CComplexObject cComplexObject, CodebookItemOpenEHR codebookItemOpenEHR){
+        List<String> unitOptions = new ArrayList<>();
+        for(CAttributeTuple cAttributeTuple : cComplexObject.getAttributeTuples()){
+            List<String> memberNames = cAttributeTuple.getMemberNames();
+            List<CPrimitiveTuple> tuples = cAttributeTuple.getTuples();
+            for(int i=0; i<tuples.size(); i++){
+                List<CPrimitiveObject<?, ?>> values = tuples.get(i).getMembers();
+                for(int j=0; j<memberNames.size() && j<values.size(); j++){
+                    CPrimitiveObject<?, ?> value = values.get(j);
+                    String memberName = memberNames.get(j);
+                    if(memberName.equals("units") && value instanceof CString cString && !cString.getConstraint().isEmpty()){
+                        unitOptions.add(cString.getConstraint().get(0));
+                    }
+                    // only the first option is used to populate the item
+                    if(i>0){
+                        continue;
+                    }
+                    switch (memberName){
+                        case "magnitude" -> handleInterval((COrdered<?>) value, codebookItemOpenEHR);
+                        case "units" -> codebookItemOpenEHR.setUnits(((CString) value).getConstraint().get(0));
+                        case "precision" -> codebookItemOpenEHR.setPrecision(((COrdered<?>) value).getConstraint().get(0).getLower().toString());
+                        default -> System.err.println("TODO Quantity tuple attribute: "+memberName);
+                    }
+                }
+            }
+        }
+        if(unitOptions.size()>1){
+            codebookItemOpenEHR.setDescription(codebookItemOpenEHR.getItemDescription()+" (Units options: "+String.join(", ", unitOptions)+")");
         }
     }
 
@@ -681,7 +744,7 @@ public class CodebookOpenEHR extends CodebookDefault {
      */
     private void handleProperty(CAttribute cAttribute, CodebookItemOpenEHR codebookItemOpenEHR, String curCodebookName){
         CTerminologyCode child = (CTerminologyCode) cAttribute.getChildren().get(0);
-        String terminologyKey = child.getConstraint().get(0);
+        String terminologyKey = child.getConstraint();
         String [] vals = handleSingleCode(curCodebookName, terminologyKey);
         codebookItemOpenEHR.setDescription(codebookItemOpenEHR.getItemDescription()+" (Property: "+vals[1]+")");
     }

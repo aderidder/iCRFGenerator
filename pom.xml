@@ -86,7 +86,7 @@
         <dependency>
             <groupId>com.nedap.healthcare.archie</groupId>
             <artifactId>archie-all</artifactId>
-            <version>3.16.0</version>
+            <version>4.1.0</version>
         </dependency>
     </dependencies>
 
